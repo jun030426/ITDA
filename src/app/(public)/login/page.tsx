@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Btn, Card, Container, Divider, Field } from "@/components/ui";
+import { Btn, Card, CardStage, Divider, Field } from "@/components/ui";
 
 export const metadata: Metadata = { title: "로그인" };
 
 export default function LoginPage() {
   return (
-    <Container className="flex justify-center py-14">
+    <CardStage>
       <Card className="flex w-full max-w-[440px] flex-col gap-5 p-8">
         <div>
           <h1 className="text-[24px] font-bold">로그인</h1>
@@ -43,6 +43,6 @@ export default function LoginPage() {
           </Link>
         </p>
       </Card>
-    </Container>
+    </CardStage>
   );
 }

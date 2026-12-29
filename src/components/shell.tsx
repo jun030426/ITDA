@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { Logo } from "./logo";
 import { NavLink } from "./nav-link";
-import { Chip, Container, btnClass } from "./ui";
+import { Container, btnClass } from "./ui";
 
 export type Role = "guest" | "client" | "partner" | "manager";
 
@@ -34,21 +34,24 @@ const ROLE_NAME: Record<Exclude<Role, "guest">, string> = {
   manager: "매니저",
 };
 
-/** landing: 첫 화면용. 화면 위에 떠 있고, 3D 장면 위에서는 어두운 바탕용으로 바뀐다(landing.css) */
+/**
+ * 위쪽 메뉴. 모든 화면에서 첫 화면과 같은 어두운 바탕을 쓴다.
+ * landing: 첫 화면용. 화면 위에 떠 있고, 3D 장면 위에서는 바탕이 투명해진다(landing.css)
+ */
 function Header({ role, landing = false }: { role: Role; landing?: boolean }) {
   return (
     <header
       className={
         landing
-          ? "landing-header fixed inset-x-0 top-0 z-20 border-b border-line bg-white"
-          : "sticky top-0 z-20 border-b border-line bg-white"
+          ? "landing-header fixed inset-x-0 top-0 z-20 border-b border-white/10 bg-ink text-white"
+          : "sticky top-0 z-20 border-b border-white/10 bg-ink text-white"
       }
       data-dark={landing ? "true" : undefined}
     >
       <Container className="flex h-16 items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-8">
           <Link href="/" aria-label="ITDA 첫 화면" className="shrink-0">
-            <Logo />
+            <Logo inverse />
           </Link>
           <nav aria-label="주 메뉴" className="hidden items-center gap-7 md:flex">
             <Suspense fallback={null}>
@@ -61,7 +64,7 @@ function Header({ role, landing = false }: { role: Role; landing?: boolean }) {
         <div className="flex shrink-0 items-center gap-3 text-sm">
           {role === "guest" ? (
             <>
-              <Link href="/login" className="hover:text-teal">
+              <Link href="/login" className="text-white/80 hover:text-white">
                 로그인
               </Link>
               <Link href="/signup" className={btnClass("primary", "sm")}>
@@ -70,8 +73,10 @@ function Header({ role, landing = false }: { role: Role; landing?: boolean }) {
             </>
           ) : (
             <>
-              <Chip kind="teal">{ROLE_NAME[role]}</Chip>
-              <Link href="/" className="text-muted hover:text-teal">
+              <span className="rounded bg-white/10 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-teal-inv">
+                {ROLE_NAME[role]}
+              </span>
+              <Link href="/" className="text-mist hover:text-white">
                 나가기
               </Link>
             </>
@@ -80,7 +85,7 @@ function Header({ role, landing = false }: { role: Role; landing?: boolean }) {
       </Container>
       <nav
         aria-label="주 메뉴(좁은 화면)"
-        className="flex gap-5 overflow-x-auto border-t border-line px-5 py-2.5 md:hidden"
+        className="flex gap-5 overflow-x-auto border-t border-white/10 px-5 py-2.5 md:hidden"
       >
         <Suspense fallback={null}>
           {MENUS[role].map((m) => (
@@ -134,7 +139,7 @@ const SCREENS: { title: string; links: [string, string][] }[] = [
 
 function Footer() {
   return (
-    <footer className="mt-auto bg-navy text-white">
+    <footer className="mt-auto border-t border-white/10 bg-ink text-white">
       <Container className="flex flex-col gap-8 py-10">
         <div className="flex flex-col gap-2">
           <Logo inverse height={22} />
@@ -174,7 +179,8 @@ export function Shell({
   return (
     <>
       <Header role={role} landing={landing} />
-      <main className="flex-1">{children}</main>
+      {/* 제목 띠의 바탕이 화면 양끝까지 가도 가로 스크롤이 생기지 않게 한다 */}
+      <main className="flex-1 overflow-x-clip">{children}</main>
       <Footer />
     </>
   );

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Btn, Card, Container, Field } from "@/components/ui";
+import { Btn, Card, CardStage, Field } from "@/components/ui";
 
 export const metadata: Metadata = { title: "회원가입" };
 
 export default function SignupPage() {
   return (
-    <Container className="flex justify-center py-14">
+    <CardStage>
       <Card className="flex w-full max-w-[440px] flex-col gap-5 p-8">
         <div>
           <h1 className="text-[24px] font-bold">회원가입</h1>
@@ -46,6 +46,6 @@ export default function SignupPage() {
           </Link>
         </p>
       </Card>
-    </Container>
+    </CardStage>
   );
 }

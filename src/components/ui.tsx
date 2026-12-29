@@ -7,9 +7,10 @@ type BtnKind = "primary" | "outline" | "ghost";
 type BtnSize = "md" | "sm";
 
 const BTN_BASE =
-  "inline-flex items-center justify-center rounded-lg font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:opacity-60";
+  "inline-flex items-center justify-center rounded-[10px] font-bold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:opacity-60";
 const BTN_KIND: Record<BtnKind, string> = {
-  primary: "bg-teal text-white hover:bg-teal-dark",
+  // 첫 화면의 버튼과 같은 색
+  primary: "bg-teal-inv text-ink hover:bg-[#6dd3d0]",
   outline: "border border-teal bg-white text-teal hover:bg-teal-soft",
   ghost: "border border-line bg-white text-navy hover:bg-surface",
 };
@@ -109,14 +110,16 @@ export function Container({
   );
 }
 
+/** 화면 본문. 맨 위에는 PageTitle(어두운 제목 띠)이 온다 */
 export function PageBody({ children }: { children: ReactNode }) {
   return (
-    <Container className="flex flex-col gap-6 py-10 sm:py-12">
+    <Container className="flex flex-col gap-6 pb-12 sm:pb-14">
       {children}
     </Container>
   );
 }
 
+/** 화면 맨 위의 어두운 제목 띠. 첫 화면과 같은 바탕에 큰 제목을 둔다 */
 export function PageTitle({
   title,
   sub,
@@ -127,14 +130,26 @@ export function PageTitle({
   right?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="page-band flex flex-wrap items-end justify-between gap-4 py-10 sm:py-14">
       <div>
-        <h1 className="text-[26px] leading-snug font-bold sm:text-[28px]">
+        <h1 className="text-[clamp(32px,4.4vw,54px)] leading-[1.12] font-bold tracking-[-0.04em]">
           {title}
         </h1>
-        {sub ? <p className="mt-1 text-muted">{sub}</p> : null}
+        {sub ? <p className="mt-3 max-w-[40em] text-base text-mist">{sub}</p> : null}
       </div>
       {right}
+    </div>
+  );
+}
+
+/**
+ * 카드 한 장만 있는 화면(로그인, 회원가입, 완료 보고)의 틀.
+ * 첫 화면과 같은 어두운 바탕 가운데에 카드를 둔다.
+ */
+export function CardStage({ children }: { children: ReactNode }) {
+  return (
+    <div className="page-band flex min-h-[calc(100dvh-4rem)] items-start justify-center px-5 py-14">
+      {children}
     </div>
   );
 }
@@ -155,7 +170,7 @@ export function Card({
         ? "border border-line bg-surface"
         : "border border-line bg-white";
   return (
-    <div className={`rounded-lg p-6 ${toneCls} ${className}`}>{children}</div>
+    <div className={`rounded-xl p-6 text-navy ${toneCls} ${className}`}>{children}</div>
   );
 }
 
@@ -273,8 +288,9 @@ export function Table({
 
 /* ---------- 입력 칸 ---------- */
 
+// 휴대폰에서 글자가 16px보다 작으면 입력할 때 화면이 확대되므로 좁은 화면에서는 16px로 둔다
 const INPUT_CLS =
-  "w-full rounded-md border border-line bg-white px-3.5 py-2.5 text-sm text-navy placeholder:text-faint focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20";
+  "w-full rounded-md border border-line bg-white px-3.5 py-2.5 text-base text-navy sm:text-sm placeholder:text-faint focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20";
 
 export function Field({
   label,

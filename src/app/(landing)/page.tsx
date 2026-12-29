@@ -1,23 +1,6 @@
 import { HeroSequence } from "@/components/landing/hero-sequence";
 import { Btn, Container } from "@/components/ui";
-import { terms } from "@/lib/sample";
-
-const FLOW = [
-  ["상담 신청", "만들고 싶은 것을 평소 쓰는 말로 알려 줍니다."],
-  ["매니저가 등록", "매니저가 상담한 내용으로 프로젝트를 올리고 과업 항목으로 정리합니다."],
-  ["추천 지원자 비교", "매니저가 추천한 2~4곳을 같은 기준으로 나란히 봅니다."],
-  ["계약", "과업 항목마다 확인 방법을 정하고 계약서에 적습니다."],
-  ["진행과 점검", "수행자가 확인을 요청하면 매니저가 항목별로 먼저 점검합니다."],
-  ["확인하고 지급", "점검 결과를 보고 지급을 승인하거나 수정을 요청합니다."],
-];
-
-const FAQ = [
-  ["수수료는 누가 내나요?", `${terms.fee} ${terms.vat}`],
-  ["결과물은 언제까지 확인해야 하나요?", `${terms.checkDays} ${terms.delay}`],
-  ["소스코드와 계정은 언제 받나요?", terms.handover],
-  ["매니저는 누구인가요?", "ITDA 팀이 직접 매니저를 맡습니다."],
-  ["수행자는 어떻게 정해지나요?", `${terms.recommend} 의뢰자가 비교해서 고릅니다.`],
-];
+import { FAQ, FLOW } from "@/lib/content";
 
 export default function HomePage() {
   return (
@@ -27,11 +10,13 @@ export default function HomePage() {
 
       {/* 이용 흐름 */}
       <section className="border-y border-line bg-white">
-        <Container className="flex flex-col gap-8 py-14">
+        <Container className="flex flex-col gap-10 py-16 sm:py-20">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="text-[26px] font-bold">이렇게 진행됩니다</h2>
-              <p className="mt-1 text-muted">
+              <h2 className="text-[clamp(30px,3.6vw,44px)] leading-tight font-bold tracking-[-0.03em]">
+                이렇게 진행됩니다
+              </h2>
+              <p className="mt-2 text-muted">
                 상담 신청부터 지급까지 여섯 단계입니다.
               </p>
             </div>
@@ -41,14 +26,10 @@ export default function HomePage() {
           </div>
           <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FLOW.map(([title, body], i) => (
-              <li key={title} className="flex gap-3 rounded-lg border border-line p-5">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-teal text-[13px] font-bold text-white">
-                  {i + 1}
-                </span>
-                <div>
-                  <p className="font-bold">{title}</p>
-                  <p className="mt-1 text-sm text-muted">{body}</p>
-                </div>
+              <li key={title} className="rounded-xl border border-line p-6">
+                <p className="text-[13px] font-bold tracking-[0.08em] text-teal">0{i + 1}</p>
+                <p className="mt-2 text-lg font-bold">{title}</p>
+                <p className="mt-1 text-sm text-muted">{body}</p>
               </li>
             ))}
           </ol>
@@ -57,13 +38,15 @@ export default function HomePage() {
 
       {/* 자주 묻는 질문 */}
       <section>
-        <Container className="flex flex-col gap-6 py-14">
-          <h2 className="text-[26px] font-bold">자주 묻는 질문</h2>
+        <Container className="flex flex-col gap-8 py-16 sm:py-20">
+          <h2 className="text-[clamp(30px,3.6vw,44px)] leading-tight font-bold tracking-[-0.03em]">
+            자주 묻는 질문
+          </h2>
           <div className="flex flex-col gap-3">
             {FAQ.map(([q, a]) => (
               <details
                 key={q}
-                className="group rounded-lg border border-line bg-white px-6 py-4"
+                className="group rounded-xl border border-line bg-white px-6 py-5"
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
                   {q}
@@ -82,11 +65,13 @@ export default function HomePage() {
       </section>
 
       {/* 마지막 안내 */}
-      <section className="bg-teal-soft">
-        <Container className="flex flex-col items-start justify-between gap-5 py-12 md:flex-row md:items-center">
+      <section className="bg-ink text-white">
+        <Container className="page-band flex flex-col items-start justify-between gap-6 py-16 sm:py-20 md:flex-row md:items-center">
           <div>
-            <h2 className="text-[24px] font-bold">만들고 싶은 것부터 알려 주세요</h2>
-            <p className="mt-1 text-muted">
+            <h2 className="text-[clamp(30px,3.6vw,44px)] leading-tight font-bold tracking-[-0.03em]">
+              만들고 싶은 것부터 알려 주세요
+            </h2>
+            <p className="mt-2 text-mist">
               상담을 신청하면 매니저가 프로젝트를 등록해 드립니다.
             </p>
           </div>

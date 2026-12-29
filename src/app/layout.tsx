@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Noto_Sans_KR } from "next/font/google";
+import { ChatWidget } from "@/components/chat/chat-widget";
 import "./globals.css";
 
 const noto = Noto_Sans_KR({
@@ -20,7 +21,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ko" className={`${noto.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+      <body className="flex min-h-full flex-col font-sans">
+        {children}
+        <ChatWidget />
+      </body>
     </html>
   );
 }

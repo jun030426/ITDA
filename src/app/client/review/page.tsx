@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "점검 결과" };
 
 export default function ReviewPage() {
   return (
-    <Container className="flex max-w-[760px] flex-col gap-6 py-10 sm:py-12">
+    <Container className="flex max-w-[760px] flex-col gap-6 pb-12 sm:pb-14">
       <PageTitle
         title="점검 결과"
         sub={`${project.name} · 항목을 한 장씩 넘겨 봅니다.`}

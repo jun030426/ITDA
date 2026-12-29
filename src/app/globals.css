@@ -4,6 +4,10 @@
 @theme inline {
   --font-sans: var(--font-noto), "Malgun Gothic", "맑은 고딕", sans-serif;
   --color-navy: #1b2a4a;
+  /* 첫 화면의 어두운 바탕과 그 위의 글 색 */
+  --color-ink: #0e1730;
+  --color-mist: #b9c3d6;
+  --color-slate: #8793ab;
   --color-teal: #0e7c7b;
   --color-teal-dark: #0a6665;
   --color-teal-soft: #e6f3f2;
@@ -27,4 +31,38 @@ body {
   line-height: 1.6;
   word-break: keep-all;
   overflow-wrap: anywhere;
+}
+
+/*
+ * 화면 제목 띠. 첫 화면의 어두운 바탕과 바닥 격자를 다른 화면에도 이어 쓴다.
+ * 본문 폭 안에 놓여도 바탕은 화면 양끝까지 채운다. 넘치는 부분은 main이 잘라 낸다.
+ */
+.page-band {
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+}
+
+.page-band::before,
+.page-band::after {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  content: "";
+}
+
+.page-band::before {
+  background-color: #0e1730;
+  background-image:
+    linear-gradient(rgb(36 54 92 / 0.6) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(36 54 92 / 0.6) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* 글이 놓이는 왼쪽은 격자를 가린다 */
+.page-band::after {
+  background: linear-gradient(90deg, #0e1730 0%, rgb(14 23 48 / 0.85) 40%, rgb(14 23 48 / 0) 100%);
 }

@@ -17,9 +17,9 @@ export function Logo({
       role="img"
       aria-label="ITDA"
     >
-      <rect className="logo-ink-stroke" x="7" y="33" width="60" height="60" rx="16" fill="none" stroke={main} strokeWidth="14" />
-      <rect className="logo-point" x="43" y="7" width="60" height="60" rx="16" fill="none" stroke={point} strokeWidth="14" />
-      <g className="logo-ink-fill" fill={main} transform="translate(150,12) scale(0.76)">
+      <rect x="7" y="33" width="60" height="60" rx="16" fill="none" stroke={main} strokeWidth="14" />
+      <rect x="43" y="7" width="60" height="60" rx="16" fill="none" stroke={point} strokeWidth="14" />
+      <g fill={main} transform="translate(150,12) scale(0.76)">
         <rect x="0" y="0" width="22" height="100" />
         <path d="M40,0 H118 V22 H90 V100 H68 V22 H40 Z" />
         <path

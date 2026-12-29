@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Card, Container, Example, KV } from "@/components/ui";
+import { Card, CardStage, Example, KV } from "@/components/ui";
 import Link from "next/link";
 import { project, taskItems } from "@/lib/sample";
 
@@ -14,7 +14,7 @@ export default function ReportPage() {
   const same =
     "inline-flex h-14 w-full items-center justify-center rounded-lg border border-navy bg-white text-base font-medium text-navy transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal";
   return (
-    <Container className="flex justify-center py-12">
+    <CardStage>
       <Card className="flex w-full max-w-[640px] flex-col gap-6 p-8">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-medium text-teal">완료 보고</p>
@@ -49,6 +49,6 @@ export default function ReportPage() {
           </Link>
         </div>
       </Card>
-    </Container>
+    </CardStage>
   );
 }
