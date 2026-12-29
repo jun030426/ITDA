@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
-import { Card, Check, Field, INPUT_CLS, btnClass } from "@/components/ui";
+import { Card, Check, Field, INPUT_CLS } from "@/components/ui";
+import { SubmitButton } from "@/components/form-parts";
 import { submitConsult, type ConsultState } from "./actions";
 
 const INITIAL: ConsultState = { status: "idle", message: "" };
@@ -101,9 +102,9 @@ export function ConsultForm() {
         ) : null}
 
         <div className="flex flex-col gap-2">
-          <button type="submit" disabled={pending} className={btnClass("primary", "md", "w-full")}>
-            {pending ? "보내는 중" : "상담 신청하기"}
-          </button>
+          <SubmitButton pending={pending} pendingLabel="보내는 중">
+            상담 신청하기
+          </SubmitButton>
           <p className="text-center text-[13px] text-muted">
             신청하면 매니저가 연락드립니다. 프로젝트는 매니저가 대신 등록합니다.
           </p>
