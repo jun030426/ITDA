@@ -115,7 +115,7 @@
 .hero-word {
   /* 가장 긴 낱말이 오른쪽 3D 장면의 이름표에 닿지 않는 크기 */
   font-size: clamp(54px, 6.2vw, 100px);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.05em;
   white-space: nowrap;

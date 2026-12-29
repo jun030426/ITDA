@@ -3,14 +3,16 @@ import type { ReactNode } from "react";
 
 /* ---------- 버튼 ---------- */
 
-type BtnKind = "primary" | "outline" | "ghost";
+type BtnKind = "primary" | "inverse" | "outline" | "ghost";
 type BtnSize = "md" | "sm";
 
 const BTN_BASE =
   "inline-flex items-center justify-center rounded-[10px] font-bold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:opacity-60";
 const BTN_KIND: Record<BtnKind, string> = {
-  // 첫 화면의 버튼과 같은 색
-  primary: "bg-teal-inv text-ink hover:bg-[#6dd3d0]",
+  // 흰 바탕에서는 진한 청록에 흰 글씨로 버튼을 분명하게 한다
+  primary: "bg-teal text-white hover:bg-teal-dark",
+  // 어두운 바탕(위쪽 메뉴, 첫 화면) 위의 버튼. 밝은 청록이라야 눈에 띈다
+  inverse: "bg-teal-inv text-ink hover:bg-[#6dd3d0]",
   outline: "border border-teal bg-white text-teal hover:bg-teal-soft",
   ghost: "border border-line bg-white text-navy hover:bg-surface",
 };
@@ -163,7 +165,7 @@ export function PageTitle({
   return (
     <div className="page-band flex flex-wrap items-end justify-between gap-4 py-7 sm:py-9">
       <div>
-        <h1 className="text-[clamp(28px,3.4vw,40px)] leading-[1.15] font-bold tracking-[-0.035em]">
+        <h1 className="text-[clamp(28px,3.4vw,40px)] leading-[1.15] font-extrabold tracking-[-0.035em]">
           {title}
         </h1>
         {sub ? <p className="mt-2 max-w-[40em] text-base text-mist">{sub}</p> : null}
@@ -281,7 +283,7 @@ export function TaskList({ items }: { items: TaskRow[] }) {
           className="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
         >
           <div className="flex min-w-0 flex-1 items-start gap-3">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface text-[13px] font-bold text-muted">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface font-mono text-[12px] font-bold text-muted">
               {t.no}
             </span>
             <div className="min-w-0 pt-0.5">

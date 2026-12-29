@@ -68,7 +68,7 @@ function Header({ role, landing = false }: { role: Role; landing?: boolean }) {
                 로그인
               </Link>
               {/* 방문자가 할 일은 상담 신청 하나다. 회원가입은 로그인 화면에서 이어진다 */}
-              <Link href="/consult" className={btnClass("primary", "sm")}>
+              <Link href="/consult" className={btnClass("inverse", "sm")}>
                 상담 신청
               </Link>
             </>

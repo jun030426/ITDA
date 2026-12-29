@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import { Noto_Sans_KR } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
 import { ChatWidget } from "@/components/chat/chat-widget";
+// 본문 글꼴 프리텐다드. 쓰는 글자 묶음만 내려받도록 나뉜 파일을 쓴다
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 
-const noto = Noto_Sans_KR({
-  variable: "--font-noto",
+// 번호표와 날짜에만 쓰는 고정폭 글꼴. 영문과 숫자만 들어 있다
+const mono = JetBrains_Mono({
+  variable: "--font-jb",
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
 });
 
 export const metadata: Metadata = {
@@ -20,7 +22,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ko" className={`${noto.variable} h-full antialiased`}>
+    <html lang="ko" className={`${mono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         {children}
         <ChatWidget />

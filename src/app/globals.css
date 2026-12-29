@@ -2,7 +2,9 @@
 
 /* ITDA 디자인 기준: 로고의 네이비와 청록을 쓴다 */
 @theme inline {
-  --font-sans: var(--font-noto), "Malgun Gothic", "맑은 고딕", sans-serif;
+  --font-sans: "Pretendard Variable", Pretendard, "Malgun Gothic", "맑은 고딕", sans-serif;
+  /* 번호표 전용. 한글은 본문 글꼴로 넘어간다 */
+  --font-mono: var(--font-jb), ui-monospace, "Pretendard Variable", monospace;
   --color-navy: #1b2a4a;
   /* 첫 화면의 어두운 바탕과 그 위의 글 색 */
   --color-ink: #0e1730;
