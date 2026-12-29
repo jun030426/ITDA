@@ -1,8 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
 import { CheckPreview } from "@/components/landing/check-preview";
 import { HeroSequence } from "@/components/landing/hero-sequence";
 import { Btn, Chip, Container, Example } from "@/components/ui";
-import { FAQ, FLOW, POINTS } from "@/lib/content";
+import { FAQ, FLOW, FLOW_WHO, MANAGER_TASKS, MANAGERS, POINTS } from "@/lib/content";
 import { CATEGORIES, listings, openCount } from "@/lib/sample";
 
 /** 첫 화면에 보여 줄 공고. 분야마다 모집 중인 것 한 건씩 */
@@ -16,9 +17,9 @@ const NUMBERS: [string, string, string][] = [
 ];
 
 /** 구역 머리의 번호표. 번호만 고정폭 글꼴로 적는다 */
-function SectionLabel({ no, children }: { no: string; children: string }) {
+function SectionLabel({ no, inverse, children }: { no: string; inverse?: boolean; children: string }) {
   return (
-    <p className="flex items-center gap-2.5 text-[13px] font-bold text-teal">
+    <p className={`flex items-center gap-2.5 text-[13px] font-bold ${inverse ? "text-teal-inv" : "text-teal"}`}>
       <span className="font-mono font-medium">[ {no} ]</span>
       {children}
     </p>
@@ -85,7 +86,7 @@ export default function HomePage() {
                 이렇게 진행됩니다
               </h2>
               <p className="mt-2 text-muted">
-                상담 신청부터 지급까지 여섯 단계입니다.
+                상담 신청부터 지급까지 여섯 단계입니다. 과업 항목 정리와 점검은 매니저가 맡습니다.
               </p>
             </div>
             <Btn href="/how-it-works" kind="outline" size="sm">
@@ -96,7 +97,11 @@ export default function HomePage() {
           <ol className="grid border-t border-l border-line bg-white sm:grid-cols-2 lg:grid-cols-3">
             {FLOW.map(([title, body], i) => (
               <li key={title} className="border-r border-b border-line p-6 sm:p-7">
-                <p className="font-mono text-[13px] font-medium text-teal">[ 0{i + 1} ]</p>
+                {/* 단계마다 누가 하는 일인지. 의뢰자가 나서는 단계만 색을 넣는다 */}
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-mono text-[13px] font-medium text-teal">[ 0{i + 1} ]</p>
+                  <Chip kind={FLOW_WHO[i].includes("의뢰자") ? "teal" : "neutral"}>{FLOW_WHO[i]}</Chip>
+                </div>
                 <p className="mt-4 text-xl font-bold tracking-[-0.02em]">{title}</p>
                 <p className="mt-1 text-sm text-muted">{body}</p>
               </li>
@@ -105,12 +110,75 @@ export default function HomePage() {
         </Container>
       </section>
 
+      {/* 매니저: 누가 맡는지와 맡는 일. 사람 소개는 자료를 받으면 나온다 */}
+      <section className="bg-ink text-white">
+        <Container className="grid gap-10 py-16 sm:py-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
+          <div>
+            <SectionLabel no="03" inverse>
+              매니저
+            </SectionLabel>
+            <h2 className="mt-3 text-[clamp(30px,3.6vw,44px)] leading-[1.15] font-extrabold tracking-[-0.035em]">
+              ITDA 팀이 직접
+              <br />
+              매니저를 맡습니다
+            </h2>
+            <p className="mt-4 text-mist">
+              과업 항목 정리부터 점검까지 매니저가 맡습니다. 의뢰자는 점검 결과를 보고 결정합니다.
+            </p>
+            {MANAGERS.length > 0 ? (
+              <ul className="mt-8 flex flex-col gap-4">
+                {MANAGERS.map((m) => (
+                  <li key={m.name} className="flex items-center gap-4">
+                    {m.photo ? (
+                      <Image
+                        src={m.photo}
+                        alt=""
+                        width={56}
+                        height={56}
+                        className="size-14 rounded-full object-cover"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden
+                        className="flex size-14 items-center justify-center rounded-full bg-white/10 text-lg font-bold"
+                      >
+                        {m.name.slice(0, 1)}
+                      </span>
+                    )}
+                    <div>
+                      <p className="font-bold">{m.name}</p>
+                      <p className="text-sm text-mist">{m.role}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <div className="mt-8">
+              <Btn href="/consult" kind="inverse">
+                매니저와 상담하기
+              </Btn>
+            </div>
+          </div>
+          <div>
+            <p className="text-sm font-bold text-mist">매니저가 맡는 일</p>
+            <ol className="mt-3 border-b border-white/15">
+              {MANAGER_TASKS.map((task, i) => (
+                <li key={task} className="flex items-baseline gap-4 border-t border-white/15 py-4">
+                  <span className="font-mono text-[13px] font-medium text-teal-inv">0{i + 1}</span>
+                  <span>{task}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </Container>
+      </section>
+
       {/* 모집 중인 공고 */}
       <section className="border-b border-line bg-white">
         <Container className="flex flex-col gap-10 py-16 sm:py-20">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <SectionLabel no="03">공고</SectionLabel>
+              <SectionLabel no="04">공고</SectionLabel>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <h2 className="text-[clamp(30px,3.6vw,44px)] leading-[1.15] font-extrabold tracking-[-0.035em]">
                   지금 모집 중인 프로젝트
@@ -158,7 +226,7 @@ export default function HomePage() {
       <section>
         <Container className="flex flex-col gap-8 py-16 sm:py-20">
           <div>
-            <SectionLabel no="04">질문과 답</SectionLabel>
+            <SectionLabel no="05">질문과 답</SectionLabel>
             <h2 className="mt-3 text-[clamp(30px,3.6vw,44px)] leading-[1.15] font-extrabold tracking-[-0.035em]">
               자주 묻는 질문
             </h2>
