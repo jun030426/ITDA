@@ -11,7 +11,10 @@ const INITIAL: AuthState = { status: "idle", message: "" };
 const ROLE_CARD =
   "flex cursor-pointer flex-col gap-1.5 rounded-xl border border-line p-5 transition-colors hover:border-teal has-checked:border-teal has-checked:bg-teal-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal";
 
-/** 인증 메일을 보낸 뒤의 화면. 할 일은 "메일의 링크 누르기" 하나다 */
+/**
+ * 인증 메일을 보낸 뒤의 화면. 슈퍼베이스의 Confirm email이 켜져 있을 때만 나온다.
+ * 꺼져 있으면(지금 정한 방식) 가입하자마자 로그인되어 이 화면을 거치지 않는다.
+ */
 function Sent({ email }: { email: string }) {
   const [state, action, pending] = useActionState(resendConfirm, INITIAL);
   return (
@@ -65,7 +68,7 @@ export function SignupForm() {
           ITDA를 어떻게 이용하고 싶으세요?
         </h1>
         <p className="mt-1.5 text-sm text-muted">
-          하나를 고르고 이메일을 적으면 인증 메일을 보내 드립니다.
+          하나를 고르고 이메일과 비밀번호를 정하면 바로 시작할 수 있습니다.
         </p>
       </div>
 
@@ -104,7 +107,7 @@ export function SignupForm() {
       </fieldset>
 
       <div className="flex flex-col gap-4">
-        <EmailField defaultValue={state.email} hint="이 주소로 인증 메일을 보냅니다." required />
+        <EmailField defaultValue={state.email} hint="로그인할 때 쓰는 주소입니다." required />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             label="비밀번호"
@@ -131,8 +134,8 @@ export function SignupForm() {
             {state.message}
           </p>
         ) : null}
-        <SubmitButton pending={pending} pendingLabel="인증 메일을 보내는 중">
-          인증 메일 받고 가입하기
+        <SubmitButton pending={pending} pendingLabel="가입하는 중">
+          가입하기
         </SubmitButton>
         <p className="hidden text-center text-[13px] text-muted group-has-[.role-client:checked]:block">
           가입하지 않아도{" "}

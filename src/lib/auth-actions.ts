@@ -40,7 +40,11 @@ async function confirmUrl() {
 }
 
 /** 메일을 보내지 못한 까닭을 쉬운 말로 바꾼다 */
-function mailError(code: string | undefined): string | null {
+function mailError(code: string | undefined, message?: string): string | null {
+  // 메일 발송 서비스(SMTP)가 메일을 받아 주지 않은 경우. 코드 없이 문장만 온다.
+  if (!code && message && /error sending .*email/i.test(message)) {
+    return "인증 메일을 보내지 못했습니다. 메일 발송 설정에 문제가 있습니다. 매니저에게 알려 주세요.";
+  }
   if (code === "email_address_not_authorized") {
     return "지금은 이 주소로 인증 메일을 보낼 수 없습니다. 메일 발송 설정이 끝난 뒤에 가입할 수 있습니다.";
   }
@@ -131,7 +135,7 @@ export async function signup(_prev: AuthState, formData: FormData): Promise<Auth
   });
 
   if (error) {
-    const mail = mailError(error.code);
+    const mail = mailError(error.code, error.message);
     if (mail) return { status: "error", message: mail, ...back };
     if (error.code === "user_already_exists") {
       return { status: "error", message: "이미 가입된 이메일입니다. 로그인해 주세요.", ...back };
@@ -148,17 +152,14 @@ export async function signup(_prev: AuthState, formData: FormData): Promise<Auth
     return { status: "error", message: "이미 가입된 이메일입니다. 로그인해 주세요.", ...back };
   }
 
-  // 이메일 인증이 꺼져 있으면 바로 로그인된다. 인증 없이 들이지 않도록 로그인을 끊는다.
+  // 이메일 인증 없이 가입한다(2026-12-30 결정). 슈퍼베이스의 Confirm email이 꺼져 있으면
+  // 가입과 함께 로그인되므로 바로 내 화면으로 보낸다.
   if (data.session) {
-    await supabase.auth.signOut({ scope: "local" });
-    console.error("이메일 인증 설정이 꺼져 있습니다. 슈퍼베이스의 Confirm email을 켜야 합니다.");
-    return {
-      status: "error",
-      message: "지금은 이메일 인증을 할 수 없어 가입을 마칠 수 없습니다. 매니저에게 알려 주세요.",
-      ...back,
-    };
+    revalidatePath("/", "layout");
+    redirect(ROLE_HOME[role]);
   }
 
+  // Confirm email이 켜져 있을 때만 여기로 온다. 그때는 메일의 링크를 눌러야 한다.
   return {
     status: "sent",
     message: "인증 메일을 보냈습니다. 메일의 링크를 누르면 가입이 끝납니다.",
@@ -180,7 +181,7 @@ export async function resendConfirm(_prev: AuthState, formData: FormData): Promi
     options: { emailRedirectTo: await confirmUrl() },
   });
   if (error) {
-    const mail = mailError(error.code);
+    const mail = mailError(error.code, error.message);
     if (!mail) console.error("인증 메일 다시 보내기 실패", error.code, error.message);
     return {
       status: "error",

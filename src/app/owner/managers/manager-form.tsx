@@ -15,7 +15,7 @@ export function ManagerForm() {
       <div>
         <CardTitle>매니저 계정 만들기</CardTitle>
         <p className="mt-1 text-sm text-muted">
-          만든 계정은 이메일 인증 없이 바로 로그인할 수 있습니다.
+          만든 계정은 바로 로그인할 수 있습니다.
         </p>
       </div>
       {/* 만들기에 성공하면 칸을 비운다 */}
