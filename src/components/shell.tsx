@@ -34,9 +34,17 @@ const ROLE_NAME: Record<Exclude<Role, "guest">, string> = {
   manager: "매니저",
 };
 
-function Header({ role }: { role: Role }) {
+/** landing: 첫 화면용. 화면 위에 떠 있고, 3D 장면 위에서는 어두운 바탕용으로 바뀐다(landing.css) */
+function Header({ role, landing = false }: { role: Role; landing?: boolean }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-white">
+    <header
+      className={
+        landing
+          ? "landing-header fixed inset-x-0 top-0 z-20 border-b border-line bg-white"
+          : "sticky top-0 z-20 border-b border-line bg-white"
+      }
+      data-dark={landing ? "true" : undefined}
+    >
       <Container className="flex h-16 items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-8">
           <Link href="/" aria-label="ITDA 첫 화면" className="shrink-0">
@@ -154,10 +162,18 @@ function Footer() {
   );
 }
 
-export function Shell({ role, children }: { role: Role; children: ReactNode }) {
+export function Shell({
+  role,
+  landing = false,
+  children,
+}: {
+  role: Role;
+  landing?: boolean;
+  children: ReactNode;
+}) {
   return (
     <>
-      <Header role={role} />
+      <Header role={role} landing={landing} />
       <main className="flex-1">{children}</main>
       <Footer />
     </>

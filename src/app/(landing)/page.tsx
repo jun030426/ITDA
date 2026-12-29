@@ -1,20 +1,6 @@
-import { Btn, Card, Chip, Container, Example } from "@/components/ui";
-import { taskItems, terms } from "@/lib/sample";
-
-const WORRIES = [
-  {
-    title: "다 됐는지 내가 알 수 있을까",
-    body: "과업 항목마다 개발을 몰라도 할 수 있는 확인 방법을 계약할 때 정합니다.",
-  },
-  {
-    title: "하나하나 직접 봐야 할까",
-    body: "매니저가 먼저 점검합니다. 의뢰자는 정리된 결과만 봅니다.",
-  },
-  {
-    title: "언제 돈을 줘야 할까",
-    body: "그 확인이 지급 기준입니다. 확인 기한 10일을 계약서에 적습니다.",
-  },
-];
+import { HeroSequence } from "@/components/landing/hero-sequence";
+import { Btn, Container } from "@/components/ui";
+import { terms } from "@/lib/sample";
 
 const FLOW = [
   ["상담 신청", "만들고 싶은 것을 평소 쓰는 말로 알려 줍니다."],
@@ -34,81 +20,10 @@ const FAQ = [
 ];
 
 export default function HomePage() {
-  const preview = taskItems.slice(0, 3);
   return (
     <>
-      {/* 첫 구역 */}
-      <section className="border-b border-line bg-white">
-        <Container className="grid items-center gap-10 py-14 md:grid-cols-[1.1fr_1fr] md:py-20">
-          <div className="flex flex-col gap-6">
-            <div>
-              <Chip kind="teal">개발을 몰라도 되는 IT 외주</Chip>
-            </div>
-            <h1 className="text-[34px] leading-tight font-bold sm:text-[40px]">
-              결과물이 다 됐는지,
-              <br />
-              직접 확인하고 지급하세요
-            </h1>
-            <p className="text-[17px] text-muted">
-              계약할 때 확인 방법을 정하고, 매니저가 먼저 점검합니다.
-              의뢰자는 정리된 결과를 보고 지급을 결정합니다.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Btn href="/consult">상담 신청하기</Btn>
-              <Btn href="/how-it-works" kind="ghost">
-                이용방법 보기
-              </Btn>
-            </div>
-          </div>
-
-          <Card className="flex flex-col gap-4 shadow-[0_8px_30px_rgba(27,42,74,0.08)]">
-            <div className="flex items-center justify-between gap-3">
-              <p className="font-bold">매니저 점검 결과</p>
-              <Example />
-            </div>
-            <ul className="flex flex-col gap-3">
-              {preview.map((t) => (
-                <li
-                  key={t.no}
-                  className="flex flex-col gap-1 rounded-lg border border-line p-4"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="font-medium">
-                      {t.no}. {t.name}
-                    </p>
-                    <Chip kind="ok">확인됨</Chip>
-                  </div>
-                  <p className="text-[13px] text-muted">확인 방법: {t.how}</p>
-                </li>
-              ))}
-            </ul>
-            <p className="text-[13px] text-muted">
-              과업 항목마다 이렇게 확인 방법과 점검 결과가 붙습니다.
-            </p>
-          </Card>
-        </Container>
-      </section>
-
-      {/* 걱정 세 가지 */}
-      <section>
-        <Container className="flex flex-col gap-8 py-14">
-          <div>
-            <h2 className="text-[26px] font-bold">외주를 맡길 때 걱정되는 세 가지</h2>
-            <p className="mt-1 text-muted">ITDA는 이렇게 풉니다.</p>
-          </div>
-          <div className="grid gap-5 md:grid-cols-3">
-            {WORRIES.map((w, i) => (
-              <Card key={w.title} className="flex flex-col gap-3">
-                <span className="flex size-8 items-center justify-center rounded-full bg-teal-soft text-sm font-bold text-teal">
-                  {i + 1}
-                </span>
-                <h3 className="text-lg font-bold">{w.title}</h3>
-                <p className="text-muted">{w.body}</p>
-              </Card>
-            ))}
-          </div>
-        </Container>
-      </section>
+      {/* 첫 구역: 스크롤에 따라 이어지는 3D 장면. 걱정 세 가지와 푸는 방법이 이 안에 있다 */}
+      <HeroSequence />
 
       {/* 이용 흐름 */}
       <section className="border-y border-line bg-white">
