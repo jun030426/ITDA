@@ -123,7 +123,7 @@ const SCREENS: { title: string; links: [string, string][] }[] = [
     title: "수행자",
     links: [
       ["/projects", "프로젝트 찾기"],
-      ["/projects/sample", "공고 상세"],
+      ["/projects/order-site", "공고 상세"],
       ["/partner/apply", "지원하기"],
       ["/partner/progress", "진행·확인 요청"],
     ],

@@ -15,6 +15,8 @@ type Message = { role: "user" | "assistant"; content: string; failed?: boolean }
 const STORE_KEY = "itda-chat";
 const GREETING = "안녕하세요. ITDA 상담 챗봇입니다. 궁금한 것을 물어보세요.";
 const QUICK = ["수수료는 누가 내나요?", "결과물은 어떻게 확인하나요?", "어떤 순서로 진행되나요?"];
+/** 로그인하지 않고 챗봇을 쓰는 사람을 부르는 이름. 로그인을 연결하면 회원 이름으로 바꾼다 */
+const GUEST_NAME = "비회원";
 const FAILED = "답변을 가져오지 못했습니다. 잠시 뒤 다시 시도하거나 상담 신청을 이용해 주세요.";
 
 function loadMessages(): Message[] {
@@ -181,12 +183,12 @@ export function ChatWidget() {
 
         {messages.map((message, i) =>
           message.role === "user" ? (
-            <p
-              key={i}
-              className="max-w-[85%] self-end rounded-2xl rounded-tr-sm bg-teal-inv px-3.5 py-2.5 font-medium whitespace-pre-wrap text-ink"
-            >
-              {message.content}
-            </p>
+            <div key={i} className="flex max-w-[85%] flex-col items-end gap-1 self-end">
+              <span className="text-xs text-slate">{GUEST_NAME}</span>
+              <p className="rounded-2xl rounded-tr-sm bg-teal-inv px-3.5 py-2.5 font-medium whitespace-pre-wrap text-ink">
+                {message.content}
+              </p>
+            </div>
           ) : (
             <p
               key={i}
