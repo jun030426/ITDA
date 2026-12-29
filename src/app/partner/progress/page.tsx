@@ -1,18 +1,32 @@
 import type { Metadata } from "next";
-import { Bar, Btn, Card, CardTitle, Chip, Example, KV, PageBody, PageTitle, Table } from "@/components/ui";
+import { Bar, Btn, Card, CardTitle, Chip, Example, KV, PageBody, PageTitle, TaskList } from "@/components/ui";
 import { project, taskItems } from "@/lib/sample";
 
 export const metadata: Metadata = { title: "진행·확인 요청" };
 
+type State = "working" | "checking" | "done";
+
 /** 수행자가 보는 항목 상태(예시): 앞의 다섯 항목은 점검이 끝났고, 여섯째는 점검 중이다 */
-function stateOf(no: number) {
-  if (no <= 5) return { label: "매니저 점검 끝남", kind: "ok" as const, action: null };
-  if (no === 6) return { label: "매니저 점검 중", kind: "teal" as const, action: null };
-  return { label: "작업 중", kind: "neutral" as const, action: "확인 요청 보내기" };
+function stateOf(no: number): State {
+  if (no <= 5) return "done";
+  if (no === 6) return "checking";
+  return "working";
 }
 
+// 할 일이 있는 것부터 위에 둔다
+const GROUPS: { state: State; title: string; hint: string }[] = [
+  { state: "working", title: "작업 중", hint: "끝낸 항목은 확인을 요청하세요." },
+  { state: "checking", title: "매니저 점검 중", hint: "점검이 끝나면 여기서 알 수 있습니다." },
+  { state: "done", title: "매니저 점검 끝남", hint: "" },
+];
+
+/**
+ * 수행자가 보는 진행 화면.
+ * 눈이 가는 순서: ① 얼마나 왔는지(막대) → ② 지금 할 일이 있는 항목과 버튼 → ③ 나머지 항목.
+ * 버튼이 있는 항목을 맨 위로 올려, 번호 순서대로 내려가며 찾지 않아도 되게 했다.
+ */
 export default function PartnerProgressPage() {
-  const done = taskItems.filter((t) => t.no <= 5).length;
+  const done = taskItems.filter((t) => stateOf(t.no) === "done").length;
   return (
     <PageBody>
       <PageTitle
@@ -22,49 +36,58 @@ export default function PartnerProgressPage() {
       />
 
       <div className="flex flex-col items-start gap-6 lg:flex-row">
-        <Card className="flex w-full min-w-0 flex-1 flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>과업 항목</CardTitle>
-            <p className="text-sm text-muted">
-              점검 끝남 {done} / {taskItems.length}
-            </p>
+        <Card className="flex w-full min-w-0 flex-1 flex-col gap-6">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <CardTitle>과업 항목</CardTitle>
+              <p className="text-sm text-muted">
+                점검 끝남 <span className="font-bold text-navy">{done}</span> / {taskItems.length}
+              </p>
+            </div>
+            <Bar ratio={done / taskItems.length} />
           </div>
-          <Bar ratio={done / taskItems.length} />
-          <Table
-            head={["번호", "과업 항목과 확인 방법", "상태", "할 일"]}
-            widths={["w-[60px]", "", "w-[140px]", "w-[150px]"]}
-            rows={taskItems.map((t) => {
-              const s = stateOf(t.no);
-              return [
-                t.no,
-                <div key="n">
-                  <p className="font-medium">{t.name}</p>
-                  <p className="mt-0.5 text-[13px] text-muted">{t.how}</p>
-                </div>,
-                <Chip key="s" kind={s.kind}>
-                  {s.label}
-                </Chip>,
-                s.action ? (
-                  <Btn key="a" kind="outline" size="sm">
-                    {s.action}
-                  </Btn>
-                ) : (
-                  <span key="a" className="text-faint">
-                    없음
-                  </span>
-                ),
-              ];
-            })}
-          />
+
+          {GROUPS.map((g) => {
+            const items = taskItems.filter((t) => stateOf(t.no) === g.state);
+            if (items.length === 0) return null;
+            const todo = g.state === "working";
+            return (
+              <section
+                key={g.state}
+                className={`flex flex-col gap-3 ${todo ? "rounded-lg border border-teal/30 bg-teal-soft/50 p-4" : ""} ${g.state === "done" ? "text-muted" : ""}`}
+              >
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <h3 className={`font-bold ${todo ? "text-teal" : "text-navy"}`}>
+                    {g.title} {items.length}개
+                  </h3>
+                  {g.hint ? <p className="text-[13px] text-muted">{g.hint}</p> : null}
+                </div>
+                <TaskList
+                  items={items.map((t) => ({
+                    no: t.no,
+                    name: t.name,
+                    sub: t.how,
+                    right: todo ? (
+                      <Btn size="sm">확인 요청 보내기</Btn>
+                    ) : (
+                      <Chip kind={g.state === "done" ? "ok" : "teal"}>{g.title}</Chip>
+                    ),
+                  }))}
+                />
+              </section>
+            );
+          })}
         </Card>
 
-        <div className="flex w-full flex-col gap-4 lg:w-[320px] lg:shrink-0">
+        <div className="flex w-full flex-col gap-4 lg:sticky lg:top-20 lg:w-[320px] lg:shrink-0">
           <Card className="flex flex-col gap-4">
-            <CardTitle>계약 내용</CardTitle>
+            <div>
+              <p className="text-[13px] text-muted">계약 금액</p>
+              <p className="text-[28px] leading-tight font-bold tracking-[-0.03em]">{project.amount}</p>
+            </div>
             <KV
               rows={[
                 ["의뢰자", project.client],
-                ["계약 금액", project.amount],
                 ["기간", project.period],
               ]}
             />

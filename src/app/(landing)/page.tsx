@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { CheckPreview } from "@/components/landing/check-preview";
 import { HeroSequence } from "@/components/landing/hero-sequence";
 import { Btn, Chip, Container, Example } from "@/components/ui";
-import { FAQ, FLOW } from "@/lib/content";
+import { FAQ, FLOW, POINTS } from "@/lib/content";
 import { CATEGORIES, listings, openCount } from "@/lib/sample";
 
 /** 첫 화면에 보여 줄 공고. 분야마다 모집 중인 것 한 건씩 */
@@ -13,8 +14,67 @@ export default function HomePage() {
       {/* 첫 구역: 스크롤에 따라 이어지는 3D 장면. 걱정 세 가지와 푸는 방법이 이 안에 있다 */}
       <HeroSequence />
 
+      {/* ITDA가 다른 점: 글보다 화면을 먼저 보여 준다 */}
+      <section className="bg-white">
+        <Container className="grid items-center gap-10 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
+          <div>
+            <p className="text-[13px] font-bold tracking-[0.08em] text-teal">ITDA가 다른 점</p>
+            <h2 className="mt-2 text-[clamp(30px,3.6vw,44px)] leading-tight font-bold tracking-[-0.03em]">
+              항목마다 확인한 뒤에
+              <br />
+              지급합니다
+            </h2>
+            <ol className="mt-6 flex flex-col gap-4">
+              {POINTS.map((point, i) => (
+                <li key={point} className="flex items-start gap-3">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-soft text-[13px] font-bold text-teal">
+                    {i + 1}
+                  </span>
+                  <span className="pt-0.5">{point}</span>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Btn href="/client/review">확인 화면 직접 보기</Btn>
+              <Btn href="/how-it-works" kind="ghost">
+                이용방법 보기
+              </Btn>
+            </div>
+          </div>
+          <CheckPreview />
+        </Container>
+      </section>
+
+      {/* 이용 흐름 */}
+      <section className="border-y border-line">
+        <Container className="flex flex-col gap-10 py-16 sm:py-20">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-[clamp(30px,3.6vw,44px)] leading-tight font-bold tracking-[-0.03em]">
+                이렇게 진행됩니다
+              </h2>
+              <p className="mt-2 text-muted">
+                상담 신청부터 지급까지 여섯 단계입니다.
+              </p>
+            </div>
+            <Btn href="/how-it-works" kind="outline" size="sm">
+              자세히 보기
+            </Btn>
+          </div>
+          <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {FLOW.map(([title, body], i) => (
+              <li key={title} className="rounded-xl border border-line bg-white p-6">
+                <p className="text-[13px] font-bold tracking-[0.08em] text-teal">0{i + 1}</p>
+                <p className="mt-2 text-lg font-bold">{title}</p>
+                <p className="mt-1 text-sm text-muted">{body}</p>
+              </li>
+            ))}
+          </ol>
+        </Container>
+      </section>
+
       {/* 모집 중인 공고 */}
-      <section>
+      <section className="border-b border-line bg-white">
         <Container className="flex flex-col gap-10 py-16 sm:py-20">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -37,7 +97,7 @@ export default function HomePage() {
               <li key={p.id}>
                 <Link
                   href={`/projects/${p.id}`}
-                  className="flex h-full flex-col gap-3 rounded-xl border border-line bg-white p-6 transition-shadow hover:shadow-[0_4px_18px_rgba(27,42,74,0.08)]"
+                  className="flex h-full flex-col gap-3 rounded-xl border border-line bg-surface p-6 transition-shadow hover:shadow-[0_4px_18px_rgba(27,42,74,0.08)]"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <Chip kind="teal">모집 중</Chip>
@@ -58,34 +118,6 @@ export default function HomePage() {
               </li>
             ))}
           </ul>
-        </Container>
-      </section>
-
-      {/* 이용 흐름 */}
-      <section className="border-y border-line bg-white">
-        <Container className="flex flex-col gap-10 py-16 sm:py-20">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="text-[clamp(30px,3.6vw,44px)] leading-tight font-bold tracking-[-0.03em]">
-                이렇게 진행됩니다
-              </h2>
-              <p className="mt-2 text-muted">
-                상담 신청부터 지급까지 여섯 단계입니다.
-              </p>
-            </div>
-            <Btn href="/how-it-works" kind="outline" size="sm">
-              자세히 보기
-            </Btn>
-          </div>
-          <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {FLOW.map(([title, body], i) => (
-              <li key={title} className="rounded-xl border border-line p-6">
-                <p className="text-[13px] font-bold tracking-[0.08em] text-teal">0{i + 1}</p>
-                <p className="mt-2 text-lg font-bold">{title}</p>
-                <p className="mt-1 text-sm text-muted">{body}</p>
-              </li>
-            ))}
-          </ol>
         </Container>
       </section>
 

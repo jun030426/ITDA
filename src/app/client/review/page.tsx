@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Container, PageTitle } from "@/components/ui";
+import { Example, PageBody, PageTitle } from "@/components/ui";
 import { project, taskItems } from "@/lib/sample";
 import { ReviewCards } from "./review-cards";
 
@@ -7,12 +7,13 @@ export const metadata: Metadata = { title: "점검 결과" };
 
 export default function ReviewPage() {
   return (
-    <Container className="flex max-w-[760px] flex-col gap-6 pb-12 sm:pb-14">
+    <PageBody>
       <PageTitle
         title="점검 결과"
-        sub={`${project.name} · 항목을 한 장씩 넘겨 봅니다.`}
+        sub={`${project.name} · 매니저가 항목마다 먼저 점검했습니다.`}
+        right={<Example />}
       />
-      <ReviewCards items={taskItems} />
-    </Container>
+      <ReviewCards items={taskItems} amount={project.amount} />
+    </PageBody>
   );
 }

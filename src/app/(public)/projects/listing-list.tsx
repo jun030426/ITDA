@@ -55,31 +55,45 @@ export function ListingList({
           <li key={p.id}>
             <Link
               href={`/projects/${p.id}`}
-              className="flex flex-col gap-5 rounded-xl border border-line bg-white p-6 transition-shadow hover:shadow-[0_4px_18px_rgba(27,42,74,0.08)] md:flex-row md:items-start md:justify-between"
+              className="group flex flex-col rounded-xl border border-line bg-white transition-shadow hover:shadow-[0_4px_18px_rgba(27,42,74,0.08)] md:flex-row"
             >
-              <div className={`flex min-w-0 flex-col gap-2.5 ${p.open ? "" : "opacity-60"}`}>
+              {/* 왼쪽: 무엇을 만드는 일인지 */}
+              <div className={`flex min-w-0 flex-1 flex-col gap-2.5 p-6 ${p.open ? "" : "opacity-60"}`}>
                 <div className="flex flex-wrap items-center gap-2">
                   <Chip kind={p.open ? "teal" : "neutral"}>{p.open ? "모집 중" : "모집 마감"}</Chip>
                   <Chip kind="line">{p.category}</Chip>
                   <Chip kind="ok">확인 방법이 정해진 항목 {p.tasks.length}개</Chip>
                 </div>
-                <h2 className="text-lg font-bold">{p.title}</h2>
-                <p className="line-clamp-2 max-w-[46em] text-sm text-muted">{p.summary}</p>
-                <p className="text-sm text-muted">
-                  예상 금액 <span className="font-bold text-navy">{p.amount}</span>
-                  <span className="mx-2 text-line">|</span>
-                  예상 기간 <span className="font-bold text-navy">{p.period}</span>
-                </p>
-                <div className="flex flex-wrap gap-1.5">
+                <h2 className="text-xl font-bold group-hover:text-teal">{p.title}</h2>
+                <p className="line-clamp-2 text-sm text-muted">{p.summary}</p>
+                <div className="flex flex-wrap items-center gap-1.5">
                   {p.tags.map((t) => (
                     <Chip key={t}>{t}</Chip>
                   ))}
+                  <span className="ml-1 text-[13px] text-faint">
+                    {p.registered} 등록 · 지원 {p.applicants}곳
+                  </span>
                 </div>
               </div>
-              <div className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 text-sm text-muted md:flex-col md:items-end">
-                <span className={p.open ? "font-medium text-teal" : ""}>{p.deadline}</span>
-                <span>지원 {p.applicants}곳</span>
-                <span>{p.registered} 등록</span>
+
+              {/* 오른쪽: 지원할지 정하는 숫자. 금액을 가장 크게 둔다 */}
+              <div
+                className={`flex shrink-0 flex-row flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-line p-6 md:w-[220px] md:flex-col md:items-stretch md:justify-center md:gap-3 md:border-t-0 md:border-l ${p.open ? "" : "opacity-60"}`}
+              >
+                <div>
+                  <p className="text-xs text-muted">예상 금액</p>
+                  <p className="text-2xl leading-tight font-bold tracking-[-0.02em]">{p.amount}</p>
+                </div>
+                <dl className="flex gap-5 text-sm md:flex-col md:gap-1">
+                  <div className="flex gap-2 md:justify-between">
+                    <dt className="text-muted">기간</dt>
+                    <dd className="font-bold">{p.period}</dd>
+                  </div>
+                  <div className="flex gap-2 md:justify-between">
+                    <dt className="text-muted">지원</dt>
+                    <dd className={`font-bold ${p.open ? "text-teal" : ""}`}>{p.deadline}</dd>
+                  </div>
+                </dl>
               </div>
             </Link>
           </li>

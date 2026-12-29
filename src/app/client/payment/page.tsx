@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Btn, Card, CardTitle, Chip, Example, KV, PageBody, PageTitle } from "@/components/ui";
+import { Btn, Card, CardTitle, Chip, Example, PageBody, PageTitle, StatusIcon } from "@/components/ui";
 import { checkCount, passCount, project, taskItems, terms } from "@/lib/sample";
 import { Decision } from "./decision";
 
@@ -19,13 +19,19 @@ export default function PaymentPage() {
         <Card className="flex w-full min-w-0 flex-1 flex-col gap-5">
           <CardTitle>점검 결과 요약</CardTitle>
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-lg bg-ok-soft p-4">
-              <p className="text-[13px] text-ok">확인됨</p>
-              <p className="text-2xl font-bold text-ok">{passCount}개</p>
+            <div className="flex items-center gap-3 rounded-lg bg-ok-soft p-4">
+              <StatusIcon result="pass" size={32} />
+              <div>
+                <p className="text-[13px] text-ok">확인됨</p>
+                <p className="text-2xl leading-tight font-bold text-ok">{passCount}개</p>
+              </div>
             </div>
-            <div className="rounded-lg bg-warn-soft p-4">
-              <p className="text-[13px] text-warn">확인 필요</p>
-              <p className="text-2xl font-bold text-warn">{checkCount}개</p>
+            <div className="flex items-center gap-3 rounded-lg bg-warn-soft p-4">
+              <StatusIcon result="check" size={32} />
+              <div>
+                <p className="text-[13px] text-warn">확인 필요</p>
+                <p className="text-2xl leading-tight font-bold text-warn">{checkCount}개</p>
+              </div>
             </div>
           </div>
 
@@ -51,8 +57,18 @@ export default function PaymentPage() {
 
           <hr className="border-line" />
 
-          <KV rows={[["이번에 지급할 금액", project.amount]]} />
-          <Decision />
+          {/* 결정에 필요한 숫자를 버튼 바로 위에, 화면에서 가장 크게 둔다 */}
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="text-[13px] text-muted">이번에 지급할 금액</p>
+              <p className="text-[34px] leading-tight font-bold tracking-[-0.03em]">{project.amount}</p>
+            </div>
+            <p className="pb-1.5 text-[13px] text-muted">{terms.vat}</p>
+          </div>
+          <Decision
+            approveNote={terms.handover}
+            reviseNote="확인이 필요한 항목을 고쳐 달라고 수행자에게 요청합니다."
+          />
         </Card>
 
         <div className="flex w-full flex-col gap-4 lg:w-[320px] lg:shrink-0">

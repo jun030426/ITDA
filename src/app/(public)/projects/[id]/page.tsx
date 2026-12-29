@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Btn, Card, CardTitle, Chip, Example, KV, PageBody, PageTitle, Table } from "@/components/ui";
+import { Btn, Card, CardTitle, Chip, Example, KV, PageBody, PageTitle, TaskList } from "@/components/ui";
 import { listings, terms } from "@/lib/sample";
 
 type Props = { params: Promise<{ id: string }> };
@@ -54,18 +55,18 @@ async function ProjectDetail({ params }: Props) {
 
       <div className="flex flex-col items-start gap-6 lg:flex-row">
         <div className="flex w-full min-w-0 flex-1 flex-col gap-6">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <dl className="grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-white text-navy">
             {[
-              ["예상 금액 (부가세 별도)", listing.amount],
               ["예상 기간", listing.period],
               ["예상 시작일", listing.start],
+              ["과업 항목", `${listing.tasks.length}개`],
             ].map(([k, v]) => (
-              <Card key={k} className="flex flex-col gap-1">
-                <p className="text-[13px] text-muted">{k}</p>
-                <p className="text-xl font-bold">{v}</p>
-              </Card>
+              <div key={k} className="flex flex-col gap-0.5 px-4 py-4 sm:px-6">
+                <dt className="text-[13px] text-muted">{k}</dt>
+                <dd className="text-lg font-bold">{v}</dd>
+              </div>
             ))}
-          </div>
+          </dl>
 
           <Card className="flex flex-col gap-3">
             <CardTitle>프로젝트 설명</CardTitle>
@@ -85,32 +86,43 @@ async function ProjectDetail({ params }: Props) {
                 의뢰자는 이 방법으로 결과물을 확인합니다. 계약할 때 함께 다시 봅니다.
               </p>
             </div>
-            <Table
-              head={["번호", "과업 항목", "확인 방법"]}
-              widths={["w-[60px]", "w-[190px]"]}
-              rows={listing.tasks.map((t, i) => [
-                i + 1,
-                <span key="n" className="font-medium">
-                  {t.name}
-                </span>,
-                t.how,
-              ])}
+            <TaskList
+              items={listing.tasks.map((t, i) => ({
+                no: i + 1,
+                name: t.name,
+                sub: (
+                  <>
+                    <span className="font-bold text-teal">확인 방법</span> {t.how}
+                  </>
+                ),
+              }))}
             />
           </Card>
         </div>
 
         <div className="flex w-full flex-col gap-4 lg:sticky lg:top-24 lg:w-[320px] lg:shrink-0">
           <Card className="flex flex-col gap-4">
-            <CardTitle>{listing.open ? "이 프로젝트에 지원하기" : "모집이 끝난 공고입니다"}</CardTitle>
-            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-muted">
+            <div>
+              <p className="text-[13px] text-muted">예상 금액 (부가세 별도)</p>
+              <p className="text-[28px] leading-tight font-bold tracking-[-0.02em]">{listing.amount}</p>
+              <p className="mt-1 text-sm text-muted">
+                {listing.period} ·{" "}
+                <span className={listing.open ? "font-medium text-teal" : ""}>{listing.deadline}</span>
+              </p>
+            </div>
+            {listing.open ? (
+              <Btn href="/partner/apply">이 프로젝트에 지원하기</Btn>
+            ) : (
+              <Btn disabled>모집 마감</Btn>
+            )}
+            <ul className="flex list-disc flex-col gap-1.5 border-t border-line pt-4 pl-5 text-sm text-muted">
               <li>과업 항목마다 답을 적어 지원합니다.</li>
               <li>{terms.fee}</li>
               <li>{terms.handover.replace("넘겨받습니다", "넘깁니다")}</li>
             </ul>
-            {listing.open ? <Btn href="/partner/apply">지원하기</Btn> : <Btn disabled>모집 마감</Btn>}
-            <Btn href="/projects" kind="ghost">
-              목록으로
-            </Btn>
+            <Link href="/projects" className="text-sm font-medium text-muted hover:text-navy">
+              ← 프로젝트 목록으로
+            </Link>
           </Card>
 
           <Card className="flex flex-col gap-3">

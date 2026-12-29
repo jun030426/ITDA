@@ -99,6 +99,7 @@ export const applicants = [
     amount: "1,450만 원",
     period: "60일",
     similar: "주문 사이트 제작 경험 있음",
+    allOk: true,
     answer: "8개 항목 모두 확인 방법대로 보여 줄 수 있다고 답함",
   },
   {
@@ -107,6 +108,7 @@ export const applicants = [
     amount: "1,280만 원",
     period: "70일",
     similar: "예약 사이트 제작 경험 있음",
+    allOk: false,
     answer: "7번 항목은 확인 방법을 바꾸자고 제안함",
   },
   {
@@ -115,6 +117,7 @@ export const applicants = [
     amount: "1,620만 원",
     period: "55일",
     similar: "쇼핑몰 관리자 화면 제작 경험 있음",
+    allOk: true,
     answer: "8개 항목 모두 확인 방법대로 보여 줄 수 있다고 답함",
   },
 ];

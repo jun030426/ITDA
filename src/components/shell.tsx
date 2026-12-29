@@ -7,8 +7,8 @@ import { Container, btnClass } from "./ui";
 export type Role = "guest" | "client" | "partner" | "manager";
 
 const MENUS: Record<Role, { href: string; label: string }[]> = {
+  // 상담 신청은 오른쪽의 버튼으로 따로 둔다
   guest: [
-    { href: "/consult", label: "상담 신청" },
     { href: "/projects", label: "프로젝트 찾기" },
     { href: "/how-it-works", label: "이용방법" },
   ],
@@ -67,8 +67,9 @@ function Header({ role, landing = false }: { role: Role; landing?: boolean }) {
               <Link href="/login" className="text-white/80 hover:text-white">
                 로그인
               </Link>
-              <Link href="/signup" className={btnClass("primary", "sm")}>
-                회원가입
+              {/* 방문자가 할 일은 상담 신청 하나다. 회원가입은 로그인 화면에서 이어진다 */}
+              <Link href="/consult" className={btnClass("primary", "sm")}>
+                상담 신청
               </Link>
             </>
           ) : (

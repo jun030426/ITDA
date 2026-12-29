@@ -94,6 +94,34 @@ export function Example() {
   return <Chip kind="line">예시</Chip>;
 }
 
+/* ---------- 점검 결과 표시 ---------- */
+
+/** 항목 점검 결과를 색과 모양으로 함께 알리는 동그라미. 확인됨은 초록 체크, 확인 필요는 주황 느낌표 */
+export function StatusIcon({
+  result,
+  size = 22,
+}: {
+  result: "pass" | "check";
+  size?: number;
+}) {
+  const pass = result === "pass";
+  return (
+    <span
+      aria-hidden
+      className={`inline-flex shrink-0 items-center justify-center rounded-full text-white ${pass ? "bg-ok" : "bg-warn"}`}
+      style={{ width: size, height: size }}
+    >
+      <svg viewBox="0 0 16 16" width={size * 0.62} height={size * 0.62} fill="none">
+        {pass ? (
+          <path d="M3.5 8.4l3 3 6-6.6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        ) : (
+          <path d="M8 3.4v5.4M8 12v.4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+        )}
+      </svg>
+    </span>
+  );
+}
+
 /* ---------- 틀 ---------- */
 
 export function Container({
@@ -119,7 +147,10 @@ export function PageBody({ children }: { children: ReactNode }) {
   );
 }
 
-/** 화면 맨 위의 어두운 제목 띠. 첫 화면과 같은 바탕에 큰 제목을 둔다 */
+/**
+ * 화면 맨 위의 어두운 제목 띠. 첫 화면과 같은 바탕에 제목을 둔다.
+ * 띠가 높으면 정작 눌러야 할 것이 화면 아래로 밀리므로 낮게 둔다.
+ */
 export function PageTitle({
   title,
   sub,
@@ -130,12 +161,12 @@ export function PageTitle({
   right?: ReactNode;
 }) {
   return (
-    <div className="page-band flex flex-wrap items-end justify-between gap-4 py-10 sm:py-14">
+    <div className="page-band flex flex-wrap items-end justify-between gap-4 py-7 sm:py-9">
       <div>
-        <h1 className="text-[clamp(32px,4.4vw,54px)] leading-[1.12] font-bold tracking-[-0.04em]">
+        <h1 className="text-[clamp(28px,3.4vw,40px)] leading-[1.15] font-bold tracking-[-0.035em]">
           {title}
         </h1>
-        {sub ? <p className="mt-3 max-w-[40em] text-base text-mist">{sub}</p> : null}
+        {sub ? <p className="mt-2 max-w-[40em] text-base text-mist">{sub}</p> : null}
       </div>
       {right}
     </div>
@@ -225,6 +256,72 @@ export function Steps({ labels, current }: { labels: string[]; current: number }
   );
 }
 
+/* ---------- 과업 항목 목록 ---------- */
+
+export type TaskRow = {
+  no: number;
+  name: ReactNode;
+  /** 이름 아래의 작은 글(확인 방법 등) */
+  sub?: ReactNode;
+  /** 오른쪽에 두는 상태나 버튼 */
+  right?: ReactNode;
+};
+
+/**
+ * 과업 항목을 번호와 함께 한 줄씩 보여 준다.
+ * 표와 달리 좁은 화면에서도 가로로 밀리지 않고, 눈이 번호 → 이름 → 오른쪽 상태 순으로 간다.
+ */
+export function TaskList({ items }: { items: TaskRow[] }) {
+  return (
+    <ol className="flex flex-col divide-y divide-line">
+      {items.map((t) => (
+        <li
+          key={t.no}
+          id={`item-${t.no}`}
+          className="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+        >
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface text-[13px] font-bold text-muted">
+              {t.no}
+            </span>
+            <div className="min-w-0 pt-0.5">
+              <p className="font-medium">{t.name}</p>
+              {t.sub ? <p className="mt-0.5 text-[13px] text-muted">{t.sub}</p> : null}
+            </div>
+          </div>
+          {t.right ? <div className="flex shrink-0 items-center gap-2 pl-10 sm:pl-0">{t.right}</div> : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/* ---------- 다음 할 일 ---------- */
+
+/** 지금 해야 할 일 하나를 화면 맨 위에서 알린다. 버튼은 하나만 둔다 */
+export function NextStep({
+  label = "다음 할 일",
+  title,
+  body,
+  action,
+}: {
+  label?: string;
+  title: ReactNode;
+  body?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-teal/25 bg-teal-soft p-6 text-navy sm:flex-row sm:items-center">
+      <div>
+        <p className="text-[13px] font-bold text-teal">{label}</p>
+        <p className="mt-0.5 text-xl font-bold">{title}</p>
+        {body ? <p className="mt-0.5 text-sm text-muted">{body}</p> : null}
+      </div>
+      {action}
+    </div>
+  );
+}
+
 /* ---------- 이름: 값 ---------- */
 
 export function KV({ rows }: { rows: [string, ReactNode][] }) {
@@ -289,7 +386,7 @@ export function Table({
 /* ---------- 입력 칸 ---------- */
 
 // 휴대폰에서 글자가 16px보다 작으면 입력할 때 화면이 확대되므로 좁은 화면에서는 16px로 둔다
-const INPUT_CLS =
+export const INPUT_CLS =
   "w-full rounded-md border border-line bg-white px-3.5 py-2.5 text-base text-navy sm:text-sm placeholder:text-faint focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20";
 
 export function Field({
