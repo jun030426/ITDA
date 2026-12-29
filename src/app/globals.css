@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* ITDA 디자인 기준: 로고의 네이비와 청록을 쓴다 */
+@theme inline {
+  --font-sans: var(--font-noto), "Malgun Gothic", "맑은 고딕", sans-serif;
+  --color-navy: #1b2a4a;
+  --color-teal: #0e7c7b;
+  --color-teal-dark: #0a6665;
+  --color-teal-soft: #e6f3f2;
+  --color-teal-inv: #4cc2bf;
+  --color-surface: #f5f6f8;
+  --color-line: #e1e4e8;
+  --color-muted: #6b7280;
+  --color-faint: #9aa1ac;
+  --color-ok: #0f7b4f;
+  --color-ok-soft: #e7f5ee;
+  --color-warn: #b45309;
+  --color-warn-soft: #fef3e2;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+}
+
+body {
+  background: #f5f6f8;
+  color: #1b2a4a;
+  font-size: 15px;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

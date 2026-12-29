@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 468 160" width="1872" height="640">
+  <!-- ITDA 로고 가로형(어두운 바탕용). 흰색 #FFFFFF, 포인트 #4CC2BF. 바탕은 투명 -->
+  <rect x="7" y="33" width="60" height="60" rx="16" fill="none" stroke="#FFFFFF" stroke-width="14"/>
+  <rect x="43" y="7" width="60" height="60" rx="16" fill="none" stroke="#4CC2BF" stroke-width="14"/>
+  <g fill="#FFFFFF" transform="translate(150,12) scale(0.76)">
+    <rect x="0" y="0" width="22" height="100"/>
+    <path d="M40,0 H118 V22 H90 V100 H68 V22 H40 Z"/>
+    <path fill-rule="evenodd" d="M136,0 H176 A50,50 0 0 1 176,100 H136 Z M158,22 V78 H176 A28,28 0 0 0 176,22 Z"/>
+    <path transform="translate(244,0)" fill-rule="evenodd" d="M0,100 L37,0 H59 L96,100 H72 L64.6,80 H31.4 L24,100 Z M48,35.1 L57.94,62 H38.06 Z"/>
+  </g>
+</svg>
