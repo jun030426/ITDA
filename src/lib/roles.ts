@@ -12,7 +12,7 @@ export const ROLE_NAME: Record<MemberRole, string> = {
 export const ROLE_HOME: Record<MemberRole, string> = {
   client: "/client/projects",
   partner: "/projects",
-  manager: "/manager/register",
+  manager: "/manager/projects",
   owner: "/owner/managers",
 };
 

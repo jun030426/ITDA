@@ -1,18 +1,34 @@
 import type { Metadata } from "next";
-import { Btn, Card, CardTitle, Chip, Example, PageBody, PageTitle, StatusIcon } from "@/components/ui";
-import { checkCount, passCount, project, taskItems, terms } from "@/lib/sample";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { Btn, Card, CardTitle, Chip, PageBody, PageTitle, StatusIcon } from "@/components/ui";
+import { fullDay, money } from "@/lib/format";
+import { terms } from "@/lib/sample";
+import { loadClientWork } from "../load";
 import { Decision } from "./decision";
 
 export const metadata: Metadata = { title: "지급 결정" };
 
-export default function PaymentPage() {
-  const needCheck = taskItems.filter((t) => t.result === "check");
+type Props = { searchParams: Promise<{ p?: string }> };
+
+async function Payment({ searchParams }: Props) {
+  const { p } = await searchParams;
+  const work = await loadClientWork(p);
+  if (!work.contract) redirect("/client/projects");
+  // 완료 보고가 오기 전에는 결정할 것이 없다
+  if (work.status !== "reported" && work.status !== "done") redirect(`/client/progress?p=${work.id}`);
+
+  const needCheck = work.tasks.filter((t) => t.result === "check");
+  const passCount = work.tasks.length - needCheck.length;
+  const pay = work.payment;
+  const amount = money(pay?.amount ?? work.contract.amount);
+
   return (
     <PageBody>
       <PageTitle
         title="지급 결정"
-        sub={`${project.name} · 수행자 ${project.partner}`}
-        right={<Example />}
+        sub={`${work.title} · 수행자 ${work.contract.partnerLabel}`}
+        right={work.status === "done" ? <Chip kind="ok">승인함</Chip> : <Chip kind="warn">결정할 차례</Chip>}
       />
 
       <div className="flex flex-col items-start gap-6 lg:flex-row">
@@ -30,7 +46,7 @@ export default function PaymentPage() {
               <StatusIcon result="check" size={32} />
               <div>
                 <p className="text-[13px] text-warn">확인 필요</p>
-                <p className="text-2xl leading-tight font-bold text-warn">{checkCount}개</p>
+                <p className="text-2xl leading-tight font-bold text-warn">{needCheck.length}개</p>
               </div>
             </div>
           </div>
@@ -38,7 +54,7 @@ export default function PaymentPage() {
           {needCheck.length > 0 ? (
             <ul className="flex flex-col gap-2.5">
               {needCheck.map((t) => (
-                <li key={t.no} className="rounded-lg border border-line p-4">
+                <li key={t.id} className="rounded-lg border border-line p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-medium">
                       {t.no}. {t.name}
@@ -51,7 +67,7 @@ export default function PaymentPage() {
             </ul>
           ) : null}
 
-          <Btn href="/client/review" kind="ghost" size="sm" className="self-start">
+          <Btn href={`/client/review?p=${work.id}`} kind="ghost" size="sm" className="self-start">
             점검 결과 다시 보기
           </Btn>
 
@@ -60,20 +76,47 @@ export default function PaymentPage() {
           {/* 결정에 필요한 숫자를 버튼 바로 위에, 화면에서 가장 크게 둔다 */}
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="text-[13px] text-muted">이번에 지급할 금액</p>
-              <p className="text-[34px] leading-tight font-bold tracking-[-0.03em]">{project.amount}</p>
+              <p className="text-[13px] text-muted">
+                {work.status === "done" ? "승인한 금액" : "이번에 승인할 금액"}
+              </p>
+              <p className="text-[34px] leading-tight font-bold tracking-[-0.03em]">{amount}</p>
             </div>
             <p className="pb-1.5 text-[13px] text-muted">{terms.vat}</p>
           </div>
-          <Decision
-            approveNote={terms.handover}
-            reviseNote="확인이 필요한 항목을 고쳐 달라고 수행자에게 요청합니다."
-          />
+
+          {work.status === "done" ? (
+            <div role="status" className="flex flex-col gap-3 rounded-lg bg-teal-soft p-5">
+              <p className="text-lg font-bold text-teal">
+                {pay?.decidedAt ? `${fullDay(pay.decidedAt)}에 ` : ""}지급을 승인했습니다
+              </p>
+              <p className="text-sm">{terms.handover}</p>
+              <p className="text-[13px] text-muted">
+                승인한 기록만 남았습니다. 이 사이트에서 실제 돈이 오가지는 않습니다.
+              </p>
+              <Btn href="/client/projects" size="sm" className="self-start">
+                내 프로젝트로
+              </Btn>
+            </div>
+          ) : (
+            <Decision
+              projectId={work.id}
+              canRevise={needCheck.length > 0}
+              approveNote={terms.handover}
+              reviseNote={
+                needCheck.length > 0
+                  ? "확인이 필요한 항목을 고쳐 달라고 수행자에게 요청합니다."
+                  : "확인이 필요한 항목이 없어 수정 요청을 보낼 수 없습니다. 고칠 곳이 보이면 매니저에게 알려 주세요."
+              }
+            />
+          )}
         </Card>
 
         <div className="flex w-full flex-col gap-4 lg:w-[320px] lg:shrink-0">
           <Card className="flex flex-col gap-3">
             <CardTitle>확인 기한</CardTitle>
+            {pay?.dueDate && work.status === "reported" ? (
+              <p className="text-lg font-bold">{fullDay(pay.dueDate)}까지</p>
+            ) : null}
             <p className="text-sm text-muted">{terms.checkDays}</p>
             <div className="flex flex-col gap-1.5 rounded-lg bg-surface p-4 text-sm">
               <div className="flex items-center gap-2">
@@ -88,10 +131,25 @@ export default function PaymentPage() {
             <ul className="flex list-disc flex-col gap-1 pl-5">
               <li>{terms.handover}</li>
               <li>{terms.delay}</li>
+              <li>지금은 승인한 기록만 남습니다. 이 사이트에서 실제 돈이 오가지는 않습니다.</li>
             </ul>
           </Card>
         </div>
       </div>
     </PageBody>
+  );
+}
+
+export default function PaymentPage({ searchParams }: Props) {
+  return (
+    <Suspense
+      fallback={
+        <PageBody>
+          <PageTitle title="지급 결정" sub="불러오는 중입니다." />
+        </PageBody>
+      }
+    >
+      <Payment searchParams={searchParams} />
+    </Suspense>
   );
 }

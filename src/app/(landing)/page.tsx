@@ -4,10 +4,7 @@ import { CheckPreview } from "@/components/landing/check-preview";
 import { HeroSequence } from "@/components/landing/hero-sequence";
 import { Btn, Chip, Container, Example } from "@/components/ui";
 import { FAQ, FLOW, FLOW_WHO, MANAGER_TASKS, MANAGERS, POINTS } from "@/lib/content";
-import { CATEGORIES, listings, openCount } from "@/lib/sample";
-
-/** 첫 화면에 보여 줄 공고. 분야마다 모집 중인 것 한 건씩 */
-const FEATURED = CATEGORIES.flatMap((c) => listings.find((l) => l.open && l.category === c) ?? []);
+import { CATEGORIES, getListings } from "@/lib/projects";
 
 /** 이미 정해 둔 기준 가운데 숫자로 말할 수 있는 것. 사업계획서에 없는 숫자는 넣지 않는다 */
 const NUMBERS: [string, string, string][] = [
@@ -26,7 +23,11 @@ function SectionLabel({ no, inverse, children }: { no: string; inverse?: boolean
   );
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const listings = (await getListings()) ?? [];
+  const openCount = listings.filter((l) => l.open).length;
+  /** 첫 화면에 보여 줄 공고. 분야마다 모집 중인 것 한 건씩 */
+  const featured = CATEGORIES.flatMap((c) => listings.find((l) => l.open && l.category === c) ?? []);
   return (
     <>
       {/* 첫 구역: 스크롤에 따라 이어지는 3D 장면. 걱정 세 가지와 푸는 방법이 이 안에 있다 */}
@@ -51,7 +52,7 @@ export default function HomePage() {
               ))}
             </ol>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Btn href="/client/review">확인 화면 직접 보기</Btn>
+              <Btn href="/demo">확인 화면 직접 보기</Btn>
               <Btn href="/how-it-works" kind="ghost">
                 이용방법 보기
               </Btn>
@@ -183,7 +184,6 @@ export default function HomePage() {
                 <h2 className="text-[clamp(30px,3.6vw,44px)] leading-[1.15] font-extrabold tracking-[-0.035em]">
                   지금 모집 중인 프로젝트
                 </h2>
-                <Example />
               </div>
               <p className="mt-2 text-muted">
                 매니저가 등록한 공고 {openCount}건이 수행자를 기다리고 있습니다.
@@ -194,7 +194,7 @@ export default function HomePage() {
             </Btn>
           </div>
           <ul className="grid gap-4 lg:grid-cols-3">
-            {FEATURED.map((p) => (
+            {featured.map((p) => (
               <li key={p.id}>
                 <Link
                   href={`/projects/${p.id}`}
@@ -203,6 +203,7 @@ export default function HomePage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <Chip kind="teal">모집 중</Chip>
                     <Chip kind="line">{p.category}</Chip>
+                    {p.isSample ? <Example /> : null}
                   </div>
                   <h3 className="text-lg font-bold">{p.title}</h3>
                   <p className="line-clamp-2 text-sm text-muted">{p.summary}</p>

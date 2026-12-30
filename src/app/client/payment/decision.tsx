@@ -1,49 +1,42 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
-import { btnClass } from "@/components/ui";
-
-type Choice = "none" | "approve" | "revise";
+import { ActionButton } from "@/components/action-button";
+import { decidePayment } from "@/lib/project-actions";
 
 /**
- * 지급 승인 또는 수정 요청을 고른다. 지금은 예시 화면이라 실제 지급은 일어나지 않는다.
+ * 지급 승인 또는 수정 요청을 고른다.
  * 버튼마다 누르면 어떻게 되는지를 바로 아래에 적어, 누르기 전에 결과를 알 수 있게 한다.
  */
-export function Decision({ approveNote, reviseNote }: { approveNote: string; reviseNote: string }) {
-  const [choice, setChoice] = useState<Choice>("none");
-
-  if (choice !== "none") {
-    return (
-      <div role="status" className="flex flex-col gap-3 rounded-lg bg-teal-soft p-5">
-        <p className="text-lg font-bold text-teal">
-          {choice === "approve" ? "지급 승인을 골랐습니다" : "수정 요청을 골랐습니다"}
-        </p>
-        <p className="text-sm">예시 화면이라 실제 지급이나 요청은 일어나지 않았습니다.</p>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/consult" className={btnClass("primary", "sm")}>
-            내 프로젝트도 상담 신청하기
-          </Link>
-          <button type="button" onClick={() => setChoice("none")} className={btnClass("ghost", "sm")}>
-            다시 고르기
-          </button>
-        </div>
-      </div>
-    );
-  }
-
+export function Decision({
+  projectId,
+  canRevise,
+  approveNote,
+  reviseNote,
+}: {
+  projectId: string;
+  /** 확인이 필요한 항목이 있을 때만 수정을 요청할 수 있다 */
+  canRevise: boolean;
+  approveNote: string;
+  reviseNote: string;
+}) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="flex flex-col gap-2">
-        <button type="button" onClick={() => setChoice("approve")} className={btnClass("primary", "md", "w-full")}>
+        <ActionButton action={decidePayment} fields={{ p: projectId, decision: "approve" }} pendingLabel="승인하는 중">
           지급 승인
-        </button>
+        </ActionButton>
         <p className="text-[13px] text-muted">{approveNote}</p>
       </div>
       <div className="flex flex-col gap-2">
-        <button type="button" onClick={() => setChoice("revise")} className={btnClass("outline", "md", "w-full")}>
+        <ActionButton
+          action={decidePayment}
+          fields={{ p: projectId, decision: "revise" }}
+          pendingLabel="요청하는 중"
+          kind="outline"
+          disabled={!canRevise}
+        >
           수정 요청
-        </button>
+        </ActionButton>
         <p className="text-[13px] text-muted">{reviseNote}</p>
       </div>
     </div>

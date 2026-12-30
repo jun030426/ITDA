@@ -3,22 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Btn, Card, CardTitle, Chip, Example, KV, PageBody, PageTitle, TaskList } from "@/components/ui";
-import { listings, terms } from "@/lib/sample";
+import { getListing } from "@/lib/projects";
+import { terms } from "@/lib/sample";
 
 type Props = { params: Promise<{ id: string }> };
 
-/** 공고마다 화면을 미리 만들어 둔다 */
-export function generateStaticParams() {
-  return listings.map((l) => ({ id: l.id }));
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  return { title: listings.find((l) => l.id === id)?.title ?? "공고 상세" };
+  return { title: (await getListing(id))?.title ?? "공고 상세" };
 }
 
 /**
- * 주소의 공고 이름(params)은 Suspense 안에서 읽는다.
+ * 주소의 공고 아이디(params)는 Suspense 안에서 읽는다.
  * 그래야 어느 공고를 눌러도 같은 틀을 먼저 보여 주고 바로 넘어간다.
  */
 export default function ProjectDetailPage({ params }: Props) {
@@ -37,7 +33,7 @@ export default function ProjectDetailPage({ params }: Props) {
 
 async function ProjectDetail({ params }: Props) {
   const { id } = await params;
-  const listing = listings.find((l) => l.id === id);
+  const listing = await getListing(id);
   if (!listing) notFound();
 
   return (
@@ -48,7 +44,7 @@ async function ProjectDetail({ params }: Props) {
         right={
           <div className="flex gap-2">
             <Chip kind={listing.open ? "teal" : "neutral"}>{listing.open ? "모집 중" : "모집 마감"}</Chip>
-            <Example />
+            {listing.isSample ? <Example /> : null}
           </div>
         }
       />
@@ -87,8 +83,8 @@ async function ProjectDetail({ params }: Props) {
               </p>
             </div>
             <TaskList
-              items={listing.tasks.map((t, i) => ({
-                no: i + 1,
+              items={listing.tasks.map((t) => ({
+                no: t.no,
                 name: t.name,
                 sub: (
                   <>
@@ -110,10 +106,17 @@ async function ProjectDetail({ params }: Props) {
                 <span className={listing.open ? "font-medium text-teal" : ""}>{listing.deadline}</span>
               </p>
             </div>
-            {listing.open ? (
-              <Btn href="/partner/apply">이 프로젝트에 지원하기</Btn>
-            ) : (
+            {!listing.open ? (
               <Btn disabled>모집 마감</Btn>
+            ) : listing.isSample ? (
+              <>
+                <Btn disabled>예시 공고입니다</Btn>
+                <p className="text-[13px] text-muted">
+                  화면을 보여 주려고 만든 공고라 지원할 수 없습니다. &ldquo;예시&rdquo; 표시가 없는 공고에 지원해 주세요.
+                </p>
+              </>
+            ) : (
+              <Btn href={`/partner/apply?p=${listing.id}`}>이 프로젝트에 지원하기</Btn>
             )}
             <ul className="flex list-disc flex-col gap-1.5 border-t border-line pt-4 pl-5 text-sm text-muted">
               <li>과업 항목마다 답을 적어 지원합니다.</li>
@@ -129,7 +132,7 @@ async function ProjectDetail({ params }: Props) {
             <CardTitle>공고 정보</CardTitle>
             <KV
               rows={[
-                ["의뢰자", `${listing.client} · ${listing.clientKind}`],
+                ["의뢰자", listing.clientKind ? `${listing.client} · ${listing.clientKind}` : listing.client],
                 ["등록", listing.registered],
                 ["지원 마감", listing.deadline],
                 ["지원", `${listing.applicants}곳`],

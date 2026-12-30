@@ -10,7 +10,7 @@ import { checkCount, passCount, project, taskItems } from "@/lib/sample";
 export function CheckPreview() {
   return (
     <Link
-      href="/client/review"
+      href="/demo"
       aria-label="점검 결과 화면 예시 열기"
       className="group block rounded-2xl border border-line bg-white shadow-[0_18px_50px_rgba(14,23,48,0.12)] transition-shadow hover:shadow-[0_22px_60px_rgba(14,23,48,0.18)]"
     >

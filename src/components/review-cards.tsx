@@ -3,14 +3,34 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Card, StatusIcon, btnClass } from "@/components/ui";
-import type { TaskItem } from "@/lib/sample";
+
+export type ReviewItem = {
+  no: number;
+  name: string;
+  /** 계약할 때 정한 확인 방법 */
+  how: string;
+  result: "pass" | "check";
+  /** 매니저가 의뢰자에게 남긴 말 */
+  note: string;
+};
 
 /**
  * 점검 결과 화면.
  * 눈이 가는 순서: ① 몇 개가 확인됐는지(왼쪽 위 숫자) → ② 항목 목록의 색 → ③ 고른 항목의 결과 → ④ 지급 결정 버튼.
  * 왼쪽 목록에서 전체를 한눈에 보고, 오른쪽에서 한 항목씩 자세히 본다.
  */
-export function ReviewCards({ items, amount }: { items: TaskItem[]; amount: string }) {
+export function ReviewCards({
+  items,
+  amount,
+  actionHref,
+  actionLabel,
+}: {
+  items: ReviewItem[];
+  amount: string;
+  /** 목록 아래 버튼이 가는 곳. 실제 프로젝트에서는 지급 결정 화면이다 */
+  actionHref: string;
+  actionLabel: string;
+}) {
   // 처음에는 확인이 필요한 항목을 열어 둔다. 의뢰자가 가장 먼저 봐야 하는 것이기 때문이다
   const firstCheck = items.findIndex((t) => t.result === "check");
   const [index, setIndex] = useState(firstCheck < 0 ? 0 : firstCheck);
@@ -88,8 +108,8 @@ export function ReviewCards({ items, amount }: { items: TaskItem[]; amount: stri
             <p className="text-[13px] text-muted">이번에 지급할 금액</p>
             <p className="text-lg font-bold">{amount}</p>
           </div>
-          <Link href="/client/payment" className={btnClass("primary", "md", "w-full")}>
-            지급 결정하러 가기
+          <Link href={actionHref} className={btnClass("primary", "md", "w-full")}>
+            {actionLabel}
           </Link>
         </div>
       </Card>
@@ -116,7 +136,7 @@ export function ReviewCards({ items, amount }: { items: TaskItem[]; amount: stri
               </div>
               <div className="flex flex-col gap-1">
                 <p className={`text-[13px] font-bold ${pass ? "text-ok" : "text-warn"}`}>매니저가 점검한 결과</p>
-                <p className="font-medium">{item.note}</p>
+                <p className="font-medium">{item.note || "따로 남긴 말이 없습니다."}</p>
               </div>
             </div>
 

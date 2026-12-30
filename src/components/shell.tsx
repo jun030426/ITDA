@@ -23,17 +23,17 @@ const MENUS: Record<Role, { href: string; label: string }[]> = {
   ],
   partner: [
     { href: "/projects", label: "프로젝트 찾기" },
-    { href: "/partner/progress", label: "진행 중인 프로젝트" },
+    { href: "/partner/progress", label: "내 지원과 진행" },
     { href: "/how-it-works", label: "이용방법" },
   ],
   manager: [
+    { href: "/manager/projects", label: "프로젝트 관리" },
     { href: "/manager/register", label: "프로젝트 등록" },
-    { href: "/manager/review", label: "점검할 프로젝트" },
   ],
   // 대표자는 매니저가 하는 일을 다 하고, 매니저 계정도 만든다
   owner: [
+    { href: "/manager/projects", label: "프로젝트 관리" },
     { href: "/manager/register", label: "프로젝트 등록" },
-    { href: "/manager/review", label: "점검할 프로젝트" },
     { href: "/owner/managers", label: "매니저 계정" },
   ],
 };
@@ -168,6 +168,7 @@ const COMMON: ScreenGroup = {
     ["/", "메인"],
     ["/how-it-works", "이용방법"],
     ["/projects", "프로젝트 찾기"],
+    ["/demo", "점검 결과 화면 예시"],
     ["/consult", "상담 신청"],
   ],
 };
@@ -183,8 +184,8 @@ const ACCOUNT: ScreenGroup = {
 const MANAGER_SCREENS: ScreenGroup = {
   title: "매니저 화면",
   links: [
+    ["/manager/projects", "프로젝트 관리"],
     ["/manager/register", "프로젝트 등록"],
-    ["/manager/review", "항목별 점검"],
   ],
 };
 
@@ -195,26 +196,16 @@ const SCREENS: Record<Role, ScreenGroup[]> = {
     COMMON,
     {
       title: "의뢰자 화면",
-      links: [
-        ["/client/projects", "내 프로젝트"],
-        ["/client/applicants", "추천 지원자 비교"],
-        ["/client/contract", "계약: 확인 방법"],
-        ["/client/progress", "프로젝트 진행"],
-        ["/client/report", "완료 보고"],
-        ["/client/review", "점검 결과"],
-        ["/client/payment", "지급 결정"],
-      ],
+      // 나머지 화면은 내 프로젝트에서 프로젝트를 골라 들어간다
+      links: [["/client/projects", "내 프로젝트"]],
     },
   ],
   partner: [
     COMMON,
     {
       title: "수행자 화면",
-      links: [
-        ["/projects/order-site", "공고 상세"],
-        ["/partner/apply", "지원하기"],
-        ["/partner/progress", "진행·확인 요청"],
-      ],
+      // 지원은 프로젝트 찾기의 공고에서 시작한다
+      links: [["/partner/progress", "내 지원과 진행"]],
     },
   ],
   manager: [COMMON, MANAGER_SCREENS],
@@ -259,7 +250,7 @@ function Footer({ role }: { role: Role }) {
           </Suspense>
         </div>
         <p className="border-t border-white/15 pt-5 text-xs text-white/60">
-          준비 중인 화면입니다. 화면에 나오는 프로젝트, 금액, 업체는 예시입니다.
+          &ldquo;예시&rdquo; 표시가 붙은 프로젝트와 금액은 화면을 보여 주려고 만든 것입니다.
         </p>
       </Container>
     </footer>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Chip } from "@/components/ui";
-import type { Listing } from "@/lib/sample";
+import type { Listing } from "@/lib/projects";
 
 const ALL = "전체";
 
@@ -63,6 +63,8 @@ export function ListingList({
                   <Chip kind={p.open ? "teal" : "neutral"}>{p.open ? "모집 중" : "모집 마감"}</Chip>
                   <Chip kind="line">{p.category}</Chip>
                   <Chip kind="ok">확인 방법이 정해진 항목 {p.tasks.length}개</Chip>
+                  {/* 예시 공고는 줄마다 표시한다. 실제 공고와 섞여 있기 때문이다 */}
+                  {p.isSample ? <Chip kind="line">예시</Chip> : null}
                 </div>
                 <h2 className="text-xl font-bold group-hover:text-teal">{p.title}</h2>
                 <p className="line-clamp-2 text-sm text-muted">{p.summary}</p>

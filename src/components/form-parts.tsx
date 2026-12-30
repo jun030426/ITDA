@@ -87,19 +87,27 @@ export function SubmitButton({
   pending,
   pendingLabel,
   kind = "primary",
+  size = "md",
+  block = true,
+  disabled = false,
   children,
 }: {
   pending: boolean;
   pendingLabel: string;
-  kind?: "primary" | "outline";
+  kind?: "primary" | "outline" | "ghost";
+  size?: "md" | "sm";
+  /** 칸의 너비를 다 채울지. 목록 안의 작은 버튼은 false */
+  block?: boolean;
+  /** 보내는 중이 아니어도 누를 수 없게 할 때 */
+  disabled?: boolean;
   children: ReactNode;
 }) {
   return (
     <button
       type="submit"
-      disabled={pending}
+      disabled={pending || disabled}
       aria-busy={pending || undefined}
-      className={btnClass(kind, "md", "w-full gap-2 disabled:cursor-not-allowed")}
+      className={btnClass(kind, size, `${block ? "w-full" : ""} gap-2 disabled:cursor-not-allowed`)}
     >
       {pending ? <Spinner /> : null}
       <span aria-live="polite">{pending ? pendingLabel : children}</span>
