@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/action-button";
+import { withVat } from "@/components/deal-parts";
 import { Btn, Card, CardTitle, Chip, KV, PageBody, PageTitle, TaskList } from "@/components/ui";
 import { days, fullDay, isUuid, money } from "@/lib/format";
 import { signContract } from "@/lib/project-actions";
@@ -35,6 +36,16 @@ async function Contract({ searchParams }: Props) {
   const period = signed?.period ?? chosen?.period ?? work.period;
   const partner = signed?.partnerLabel ?? chosen?.partnerLabel ?? "-";
   const changes = (chosen?.answers ?? []).filter((x) => x.answer === "change");
+  const many = work.stages.length > 1;
+  // 계약 전에는 비율로 단계 금액을 미리 보여 준다. 마지막 단계가 나머지를 받는다(계약할 때 DB도 같은 방법으로 나눈다)
+  let left = amount;
+  const stagePays = signed
+    ? work.payments.map((x) => ({ no: x.stageNo, name: x.label, amount: x.amount }))
+    : work.stages.map((s, i) => {
+        const part = i === work.stages.length - 1 ? left : Math.floor((amount * s.percent) / 100);
+        left -= part;
+        return { no: s.no, name: `${s.name} ${s.percent}%`, amount: part };
+      });
 
   return (
     <PageBody>
@@ -79,6 +90,11 @@ async function Contract({ searchParams }: Props) {
                 sub: (
                   <>
                     <span className="font-bold text-teal">확인 방법</span> {t.how}
+                    {many ? (
+                      <span className="mt-0.5 block text-[13px] text-faint">
+                        {t.stageNo}단계 {work.stages.find((s) => s.no === t.stageNo)?.name}에서 확인
+                      </span>
+                    ) : null}
                   </>
                 ),
               }))}
@@ -97,9 +113,25 @@ async function Contract({ searchParams }: Props) {
                 ["프로젝트", work.title],
                 ["수행자", partner],
                 ["기간", days(period)],
+                ["납기", signed?.dueDate ? fullDay(signed.dueDate) : `계약한 날부터 ${days(period)}`],
                 ["확인 기한", `${signed?.checkDays ?? 10}일`],
+                [`부가세 ${signed?.vatPercent ?? 10}% 더한 금액`, withVat(amount, signed?.vatPercent ?? 10)],
               ]}
             />
+            {many ? (
+              <div className="flex flex-col gap-1.5 rounded-lg bg-surface p-4 text-sm">
+                <p className="text-[13px] font-bold text-muted">단계별 지급 (부가세 별도)</p>
+                {stagePays.map((x) => (
+                  <div key={x.no} className="flex justify-between gap-3">
+                    <span className="text-muted">
+                      {x.no}단계 {x.name}
+                    </span>
+                    <span className="font-medium">{money(x.amount)}</span>
+                  </div>
+                ))}
+                <p className="mt-1 text-[13px] text-muted">단계마다 그 단계의 항목을 확인한 뒤 지급을 승인합니다.</p>
+              </div>
+            ) : null}
             {signed ? (
               <Btn href={`/client/progress?p=${work.id}`} className="w-full">
                 진행 상황 보기

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Btn, Card, CardTitle, Chip, PageBody, PageTitle, StatusIcon } from "@/components/ui";
 import { fullDay, money } from "@/lib/format";
+import { withVat } from "@/components/deal-parts";
 import { terms } from "@/lib/sample";
 import { loadClientWork } from "../load";
 import { Decision } from "./decision";
@@ -18,16 +19,21 @@ async function Payment({ searchParams }: Props) {
   // 완료 보고가 오기 전에는 결정할 것이 없다
   if (work.status !== "reported" && work.status !== "done") redirect(`/client/progress?p=${work.id}`);
 
-  const needCheck = work.tasks.filter((t) => t.result === "check");
-  const passCount = work.tasks.length - needCheck.length;
   const pay = work.payment;
-  const amount = money(pay?.amount ?? work.contract.amount);
+  const many = work.payments.length > 1;
+  // 단계를 나눴으면 이번에 보고받은 단계의 항목만 센다
+  const scope = many && pay && work.status === "reported" ? work.tasks.filter((t) => t.stageNo === pay.stageNo) : work.tasks;
+  const needCheck = scope.filter((t) => t.result === "check");
+  const passCount = scope.length - needCheck.length;
+  const amount = money(work.status === "done" ? work.contract.amount : (pay?.amount ?? work.contract.amount));
 
   return (
     <PageBody>
       <PageTitle
         title="지급 결정"
-        sub={`${work.title} · 수행자 ${work.contract.partnerLabel}`}
+        sub={`${work.title} · 수행자 ${work.contract.partnerLabel}${
+          many && pay && work.status === "reported" ? ` · ${pay.stageNo}단계 ${pay.label}` : ""
+        }`}
         right={work.status === "done" ? <Chip kind="ok">승인함</Chip> : <Chip kind="warn">결정할 차례</Chip>}
       />
 
@@ -81,7 +87,15 @@ async function Payment({ searchParams }: Props) {
               </p>
               <p className="text-[34px] leading-tight font-bold tracking-[-0.03em]">{amount}</p>
             </div>
-            <p className="pb-1.5 text-[13px] text-muted">{terms.vat}</p>
+            <p className="pb-1.5 text-right text-[13px] text-muted">
+              {terms.vat}
+              <br />
+              부가세를 더하면{" "}
+              {withVat(
+                work.status === "done" ? work.contract.amount : (pay?.amount ?? work.contract.amount),
+                work.contract.vatPercent,
+              )}
+            </p>
           </div>
 
           {work.status === "done" ? (
@@ -89,19 +103,27 @@ async function Payment({ searchParams }: Props) {
               <p className="text-lg font-bold text-teal">
                 {pay?.decidedAt ? `${fullDay(pay.decidedAt)}에 ` : ""}지급을 승인했습니다
               </p>
-              <p className="text-sm">{terms.handover}</p>
+              <p className="text-sm">
+                {work.handover
+                  ? "수행자가 소스코드와 계정을 넘겼다고 알렸습니다. 진행 화면에서 확인해 주세요."
+                  : "수행자가 소스코드와 계정을 넘기면 알림을 드리고, 진행 화면에서 확인합니다."}
+              </p>
               <p className="text-[13px] text-muted">
                 승인한 기록만 남았습니다. 이 사이트에서 실제 돈이 오가지는 않습니다.
               </p>
-              <Btn href="/client/projects" size="sm" className="self-start">
-                내 프로젝트로
+              <Btn href={`/client/progress?p=${work.id}`} size="sm" className="self-start">
+                진행 화면으로
               </Btn>
             </div>
           ) : (
             <Decision
               projectId={work.id}
               canRevise={needCheck.length > 0}
-              approveNote={terms.handover}
+              approveNote={
+                many && pay && pay.stageNo < work.payments.length
+                  ? "이 단계의 지급을 승인합니다. 다음 단계의 작업이 이어집니다."
+                  : terms.handover
+              }
               reviseNote={
                 needCheck.length > 0
                   ? "확인이 필요한 항목을 고쳐 달라고 수행자에게 요청합니다."

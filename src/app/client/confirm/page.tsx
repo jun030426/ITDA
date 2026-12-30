@@ -6,6 +6,7 @@ import { ActionButton } from "@/components/action-button";
 import { Card, CardTitle, Chip, KV, PageBody, PageTitle, TaskList } from "@/components/ui";
 import { days, fullDay, money } from "@/lib/format";
 import { confirmProject } from "@/lib/project-actions";
+import { stageLine } from "@/lib/projects";
 import { terms } from "@/lib/sample";
 import { loadClientWork } from "../load";
 
@@ -57,6 +58,11 @@ async function Confirm({ searchParams }: Props) {
                 sub: (
                   <>
                     <span className="font-bold text-teal">확인 방법</span> {t.how}
+                    {work.stages.length > 1 ? (
+                      <span className="mt-0.5 block text-[13px] text-faint">
+                        {t.stageNo}단계 {work.stages.find((s) => s.no === t.stageNo)?.name}에서 확인
+                      </span>
+                    ) : null}
                   </>
                 ),
               }))}
@@ -75,6 +81,7 @@ async function Confirm({ searchParams }: Props) {
                 ["예상 기간", days(work.period)],
                 ["예상 시작일", work.startDate ? fullDay(work.startDate) : "협의"],
                 ["지원 마감일", work.deadline ? fullDay(work.deadline) : "-"],
+                ["지급", work.stages.length > 1 ? stageLine(work.stages) : "한 번에 지급"],
               ]}
             />
             <ActionButton action={confirmProject} fields={{ p: work.id }} pendingLabel="확인하는 중">

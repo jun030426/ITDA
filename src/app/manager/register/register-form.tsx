@@ -9,7 +9,19 @@ import { registerProject, type ActionState } from "@/lib/project-actions";
 const LABELS = ["의뢰자와 개요", "예산과 일정", "과업 항목과 확인 방법", "확인"];
 const CATEGORIES = ["웹", "앱", "업무 프로그램"];
 
-type Row = { name: string; how: string };
+type Row = { name: string; how: string; stage: number };
+type StageRow = { name: string; percent: string };
+export type FromConsult = {
+  id: string;
+  name: string;
+  phone: string;
+  wish: string;
+  /** 로그인해서 신청했으면 그 계정의 이메일 */
+  email: string | null;
+  isGovFunded: boolean;
+};
+
+const ONE_STAGE: StageRow[] = [{ name: "지급", percent: "100" }];
 type Preview = { client: string; title: string; category: string; amount: string; period: string; deadline: string };
 
 const EMPTY_PREVIEW: Preview = { client: "", title: "", category: "", amount: "", period: "", deadline: "" };
@@ -18,19 +30,36 @@ const EMPTY_PREVIEW: Preview = { client: "", title: "", category: "", amount: ""
  * 매니저가 상담한 내용으로 프로젝트를 등록하는 4단계 양식.
  * 단계마다 칸을 숨기기만 해서 앞 단계에 적은 내용이 남는다. 마지막 단계에서 한 번에 저장한다.
  */
-export function RegisterForm({ aside }: { aside: ReactNode }) {
+export function RegisterForm({ aside, consult }: { aside: ReactNode; consult: FromConsult | null }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [formKey, setFormKey] = useState(0);
   const [step, setStep] = useState(0);
-  const [rows, setRows] = useState<Row[]>([{ name: "", how: "" }]);
+  const [rows, setRows] = useState<Row[]>([{ name: "", how: "", stage: 1 }]);
+  const [stages, setStages] = useState<StageRow[]>(ONE_STAGE);
+  const stageSum = stages.reduce((a, x) => a + (Number(x.percent) || 0), 0);
   const [preview, setPreview] = useState<Preview>(EMPTY_PREVIEW);
   const [result, setResult] = useState<ActionState>({ status: "idle", message: "" });
   const [pending, startTransition] = useTransition();
 
   const filled = rows.filter((r) => r.name.trim() || r.how.trim());
 
-  function update(i: number, key: keyof Row, value: string) {
+  function update(i: number, key: "name" | "how", value: string) {
     setRows((prev) => prev.map((r, ri) => (ri === i ? { ...r, [key]: value } : r)));
+  }
+
+  function updateStage(i: number, key: keyof StageRow, value: string) {
+    setStages((prev) => prev.map((x, xi) => (xi === i ? { ...x, [key]: value } : x)));
+  }
+
+  /** 단계를 빼면 그 단계에 있던 항목은 1단계로 옮긴다 */
+  function removeStage(i: number) {
+    setStages((prev) => {
+      const next = prev.filter((_, xi) => xi !== i);
+      return next.length === 1 ? [{ name: next[0].name || "지급", percent: "100" }] : next;
+    });
+    setRows((prev) =>
+      prev.map((r) => ({ ...r, stage: r.stage === i + 1 ? 1 : r.stage > i + 1 ? r.stage - 1 : r.stage })),
+    );
   }
 
   function go(next: number) {
@@ -58,6 +87,7 @@ export function RegisterForm({ aside }: { aside: ReactNode }) {
     }
     const fd = new FormData(e.currentTarget);
     fd.set("tasks", JSON.stringify(rows));
+    fd.set("stages", JSON.stringify(stages));
     startTransition(async () => {
       const r = await registerProject(fd);
       setResult(r);
@@ -69,7 +99,8 @@ export function RegisterForm({ aside }: { aside: ReactNode }) {
 
   function reset() {
     setResult({ status: "idle", message: "" });
-    setRows([{ name: "", how: "" }]);
+    setRows([{ name: "", how: "", stage: 1 }]);
+    setStages(ONE_STAGE);
     setPreview(EMPTY_PREVIEW);
     setStep(0);
     setFormKey((k) => k + 1);
@@ -105,13 +136,25 @@ export function RegisterForm({ aside }: { aside: ReactNode }) {
       <div className="flex flex-col items-start gap-6 lg:flex-row">
         <Card className="w-full min-w-0 flex-1 p-8">
           <form key={formKey} ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+            {consult ? <input type="hidden" name="consultationId" value={consult.id} /> : null}
             <div className={step === 0 ? "flex flex-col gap-4" : "hidden"}>
               <h2 className="text-xl font-bold">1. 의뢰자와 개요</h2>
+              {consult ? (
+                <div className="flex flex-col gap-1 rounded-lg border border-teal/25 bg-teal-soft p-4 text-sm">
+                  <p className="text-[13px] font-bold text-teal">이 상담 신청으로 등록합니다</p>
+                  <p className="font-medium">
+                    {consult.name} · {consult.phone}
+                  </p>
+                  <p className="line-clamp-3 text-muted">{consult.wish}</p>
+                  <p className="text-[13px] text-muted">등록하면 이 상담 신청은 &ldquo;프로젝트 등록함&rdquo;으로 바뀝니다.</p>
+                </div>
+              ) : null}
               <div className="grid gap-3 sm:grid-cols-2">
                 <EmailField
                   label="의뢰자 이메일"
                   name="clientEmail"
                   autoComplete="off"
+                  defaultValue={consult?.email ?? undefined}
                   hint="의뢰자가 회원가입할 때 쓴 주소입니다."
                   required
                 />
@@ -146,7 +189,11 @@ export function RegisterForm({ aside }: { aside: ReactNode }) {
                 placeholder="예: 주문, 관리자 화면, 휴대폰 화면"
                 hint="쉼표로 나눠 5개까지 적습니다. 공고 목록에 작은 표시로 나옵니다."
               />
-              <Check name="isGovFunded" label="정부지원사업 또는 연구 과제입니다" />
+              <Check
+                name="isGovFunded"
+                label="정부지원사업 또는 연구 과제입니다"
+                defaultChecked={consult?.isGovFunded ?? false}
+              />
             </div>
 
             <div className={step === 1 ? "flex flex-col gap-4" : "hidden"}>
@@ -174,7 +221,12 @@ export function RegisterForm({ aside }: { aside: ReactNode }) {
               </p>
               <ul className="flex flex-col gap-2.5">
                 {rows.map((r, i) => (
-                  <li key={i} className="grid items-center gap-2.5 sm:grid-cols-[20px_200px_1fr_auto]">
+                  <li
+                    key={i}
+                    className={`grid items-center gap-2.5 ${
+                      stages.length > 1 ? "sm:grid-cols-[20px_180px_1fr_130px_auto]" : "sm:grid-cols-[20px_200px_1fr_auto]"
+                    }`}
+                  >
                     <span className="text-sm font-bold text-faint">{i + 1}</span>
                     <input
                       aria-label={`${i + 1}번 과업 항목`}
@@ -192,6 +244,22 @@ export function RegisterForm({ aside }: { aside: ReactNode }) {
                       placeholder="예: 시험 계정으로 가입한 뒤 다시 로그인해 본다"
                       onChange={(e) => update(i, "how", e.target.value)}
                     />
+                    {stages.length > 1 ? (
+                      <select
+                        aria-label={`${i + 1}번 항목의 지급 단계`}
+                        className={INPUT_CLS}
+                        value={r.stage}
+                        onChange={(e) =>
+                          setRows((prev) => prev.map((x, xi) => (xi === i ? { ...x, stage: Number(e.target.value) } : x)))
+                        }
+                      >
+                        {stages.map((x, xi) => (
+                          <option key={xi} value={xi + 1}>
+                            {xi + 1}단계 {x.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => setRows((prev) => (prev.length > 1 ? prev.filter((_, ri) => ri !== i) : prev))}
@@ -205,12 +273,69 @@ export function RegisterForm({ aside }: { aside: ReactNode }) {
               </ul>
               <button
                 type="button"
-                onClick={() => setRows((prev) => [...prev, { name: "", how: "" }])}
+                onClick={() => setRows((prev) => [...prev, { name: "", how: "", stage: 1 }])}
                 disabled={rows.length >= 30}
                 className={btnClass("outline", "sm", "self-start")}
               >
                 + 항목 추가
               </button>
+
+              <div className="mt-2 flex flex-col gap-3 rounded-lg border border-line p-4">
+                <div>
+                  <h3 className="font-bold">지급 단계</h3>
+                  <p className="mt-0.5 text-[13px] text-muted">
+                    나누지 않으면 모든 항목의 점검이 끝난 뒤 한 번에 지급을 승인합니다. 나누면 단계마다 그 단계의 항목을
+                    점검하고 완료 보고를 보냅니다. 몇 단계로, 몇 %씩 나눌지는 의뢰자와 상담한 대로 적습니다.
+                  </p>
+                </div>
+                <ul className="flex flex-col gap-2">
+                  {stages.map((x, i) => (
+                    <li key={i} className="grid items-center gap-2 grid-cols-[52px_1fr_84px_auto]">
+                      <span className="text-sm font-bold text-faint">{i + 1}단계</span>
+                      <input
+                        aria-label={`${i + 1}단계 이름`}
+                        className={INPUT_CLS}
+                        value={x.name}
+                        maxLength={30}
+                        placeholder="단계 이름"
+                        onChange={(e) => updateStage(i, "name", e.target.value)}
+                      />
+                      <span className="flex items-center gap-1">
+                        <input
+                          aria-label={`${i + 1}단계 비율(%)`}
+                          className={INPUT_CLS}
+                          value={x.percent}
+                          inputMode="numeric"
+                          maxLength={3}
+                          onChange={(e) => updateStage(i, "percent", e.target.value.replace(/[^\d]/g, ""))}
+                        />
+                        <span className="text-sm text-muted">%</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeStage(i)}
+                        disabled={stages.length === 1}
+                        className="text-[13px] text-muted hover:text-danger disabled:opacity-40"
+                      >
+                        빼기
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setStages((prev) => [...prev, { name: "", percent: "" }])}
+                    disabled={stages.length >= 10}
+                    className={btnClass("outline", "sm")}
+                  >
+                    + 단계 나누기
+                  </button>
+                  <p className={`text-sm ${stageSum === 100 ? "text-muted" : "font-medium text-danger"}`}>
+                    비율의 합 {stageSum}% {stageSum === 100 ? "" : "(100이어야 합니다)"}
+                  </p>
+                </div>
+              </div>
             </div>
 
             <div className={step === 3 ? "flex flex-col gap-4" : "hidden"}>
@@ -228,11 +353,17 @@ export function RegisterForm({ aside }: { aside: ReactNode }) {
                     ["예상 기간", preview.period ? `${preview.period}일` : "아직 적지 않음"],
                     ["지원 마감일", preview.deadline || "아직 고르지 않음"],
                     ["과업 항목", `${filled.length}개`],
+                    [
+                      "지급 단계",
+                      stages.length > 1
+                        ? stages.map((x) => `${x.name || "이름 없음"} ${x.percent || 0}%`).join(" → ")
+                        : "한 번에 지급",
+                    ],
                   ]}
                 />
               </div>
               <Table
-                head={["번호", "과업 항목", "확인 방법"]}
+                head={stages.length > 1 ? ["번호", "과업 항목", "확인 방법", "지급 단계"] : ["번호", "과업 항목", "확인 방법"]}
                 widths={["w-[60px]", "w-[190px]"]}
                 rows={filled.map((r, i) => [
                   i + 1,
@@ -240,6 +371,7 @@ export function RegisterForm({ aside }: { aside: ReactNode }) {
                     {r.name || "아직 적지 않음"}
                   </span>,
                   r.how || "아직 적지 않음",
+                  ...(stages.length > 1 ? [`${r.stage}단계 ${stages[r.stage - 1]?.name ?? ""}`] : []),
                 ])}
               />
             </div>
@@ -279,6 +411,9 @@ export function RegisterForm({ aside }: { aside: ReactNode }) {
             <p className="mt-0.5 text-xs text-muted">사이트의 상담 신청 양식으로 들어온 것입니다.</p>
           </div>
           {aside}
+          <Link href="/manager/consults" className="text-sm font-medium text-teal hover:underline">
+            상담 신청 모두 보기 →
+          </Link>
         </Card>
       </div>
     </div>

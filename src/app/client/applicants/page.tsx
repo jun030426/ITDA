@@ -52,7 +52,7 @@ async function Applicants({ searchParams }: Props) {
         </Card>
       ) : (
         <ul
-          className={`grid gap-4 lg:grid-rows-[repeat(6,auto)] lg:gap-x-4 lg:gap-y-0 ${COLS[Math.min(list.length, 4)]}`}
+          className={`grid gap-4 lg:grid-rows-[repeat(7,auto)] lg:gap-x-4 lg:gap-y-0 ${COLS[Math.min(list.length, 4)]}`}
         >
           {list.map((a, i) => {
             // 가린 이름이 서로 같을 수 있어 지원한 순서대로 A, B, C, D를 붙인다
@@ -62,7 +62,7 @@ async function Applicants({ searchParams }: Props) {
             return (
               <li
                 key={a.id}
-                className="flex flex-col gap-4 rounded-xl border border-line bg-white p-6 text-navy lg:row-span-6 lg:grid lg:grid-rows-subgrid lg:gap-0"
+                className="flex flex-col gap-4 rounded-xl border border-line bg-white p-6 text-navy lg:row-span-7 lg:grid lg:grid-rows-subgrid lg:gap-0"
               >
                 <div className="flex items-center justify-between gap-2 lg:pb-4">
                   <h2 className="flex items-baseline gap-2 text-xl font-bold">
@@ -85,6 +85,20 @@ async function Applicants({ searchParams }: Props) {
                 <div className={ROW}>
                   <p className={LABEL}>비슷한 경험</p>
                   <p className="whitespace-pre-line">{a.experience || "적지 않음"}</p>
+                </div>
+
+                <div className={ROW}>
+                  <p className={LABEL}>소개와 기술</p>
+                  <p className="text-sm whitespace-pre-line">{a.partnerIntro || "적지 않음"}</p>
+                  {a.partnerSkills.length > 0 ? (
+                    <p className="mt-1 flex flex-wrap gap-1.5">
+                      {a.partnerSkills.map((k) => (
+                        <Chip key={k} kind="line">
+                          {k}
+                        </Chip>
+                      ))}
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className={ROW}>

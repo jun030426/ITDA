@@ -65,12 +65,24 @@ function nextOf(w: Work): Next {
         action: { href: `/client/report?p=${w.id}`, label: "완료 보고 열기" },
       };
     case "done":
+      // 수행자가 넘긴 것을 적었으면 받았는지 확인할 차례다
+      if (w.handover && !w.handover.receivedAt) {
+        return {
+          stage: 4,
+          chip: "받았는지 확인",
+          todo: true,
+          text: "수행자가 소스코드와 계정을 넘겼다고 알렸습니다. 받은 것을 확인해 주세요.",
+          action: { href: `/client/progress?p=${w.id}#handover`, label: "넘겨받은 것 확인하기" },
+        };
+      }
       return {
         stage: 4,
-        chip: "지급 승인 끝남",
+        chip: w.handover ? "끝남" : "지급 승인 끝남",
         todo: false,
-        text: `${w.payment?.decidedAt ? `${fullDay(w.payment.decidedAt)}에 ` : ""}지급을 승인했습니다.`,
-        action: { href: `/client/review?p=${w.id}`, label: "점검 결과 보기" },
+        text: w.handover
+          ? "지급 승인과 소스코드·계정 인도까지 끝났습니다."
+          : `${w.payment?.decidedAt ? `${fullDay(w.payment.decidedAt)}에 ` : ""}지급을 모두 승인했습니다. 수행자가 소스코드와 계정을 넘기면 알려 드립니다.`,
+        action: { href: `/client/progress?p=${w.id}`, label: "진행 화면 보기" },
       };
   }
 }

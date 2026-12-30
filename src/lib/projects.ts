@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { CONSULT_STATUS_NAME, type ConsultStatus } from "./labels";
 import { days, daysUntil, isUuid, money, monthDay, todayKst } from "./format";
 import { getSupabase } from "./supabase";
 import { createClient } from "./supabase/server";
@@ -44,7 +45,12 @@ export type Listing = {
   applicants: number;
   tags: string[];
   tasks: { no: number; name: string; how: string }[];
+  /** 지급 단계. 나누지 않았으면 한 줄 */
+  stages: Stage[];
 };
+
+/** 지급 단계. percent는 계약 금액 가운데 이 단계에서 지급하는 비율 */
+export type Stage = { no: number; name: string; percent: number };
 
 type TaskRow = { id?: string; no: number; name: string; how: string };
 
@@ -66,10 +72,11 @@ type ListingRow = {
   client_label: string;
   client_kind: string;
   project_tasks: TaskRow[] | null;
+  project_stages: Stage[] | null;
 };
 
 const LISTING_SELECT =
-  "id, created_at, status, is_sample, category, title, summary, tags, amount_manwon, period_days, start_date, deadline, sample_days_left, applicant_count, client_label, client_kind, project_tasks!project_tasks_project_id_fkey(no, name, how)";
+  "id, created_at, status, is_sample, category, title, summary, tags, amount_manwon, period_days, start_date, deadline, sample_days_left, applicant_count, client_label, client_kind, project_tasks!project_tasks_project_id_fkey(no, name, how), project_stages!project_stages_project_id_fkey(no, name, percent)";
 
 /** 마감까지 남은 날. 마감일이 없으면 null */
 function daysLeft(r: Pick<ListingRow, "is_sample" | "sample_days_left" | "deadline">, today: string) {
@@ -97,6 +104,7 @@ function toListing(r: ListingRow, today: string): Listing {
     applicants: r.applicant_count,
     tags: r.tags ?? [],
     tasks: [...(r.project_tasks ?? [])].sort((a, b) => a.no - b.no).map(({ no, name, how }) => ({ no, name, how })),
+    stages: [...(r.project_stages ?? [])].sort((a, b) => a.no - b.no),
   };
 }
 
@@ -153,6 +161,10 @@ export type WorkTask = {
   result: CheckResult | null;
   /** 매니저가 의뢰자에게 전하는 말 */
   note: string;
+  /** 이 항목이 들어 있는 지급 단계 */
+  stageNo: number;
+  /** 매니저가 점검하며 남긴 화면. 저장소 안의 자리 */
+  files: { id: string; path: string }[];
 };
 
 export type Answer = { no: number; answer: "ok" | "change"; memo: string };
@@ -170,6 +182,9 @@ export type Application = {
   experience: string;
   answers: Answer[];
   status: ApplicationStatus;
+  /** 지원할 때의 소개와 기술 */
+  partnerIntro: string;
+  partnerSkills: string[];
   /** 매니저에게만 보인다 */
   partnerEmail: string | null;
 };
@@ -184,6 +199,26 @@ export type Contract = {
   amount: number;
   period: number;
   checkDays: number;
+  /** 납기. 연장되면 뒤로 간다 */
+  dueDate: string | null;
+  /** 수수료(수행자 부담)와 부가세(의뢰자 부담) 비율 */
+  feePercent: number;
+  vatPercent: number;
+};
+
+export type Extension = {
+  id: string;
+  createdAt: string;
+  days: number;
+  reason: string;
+  kind: "late_check" | "manual";
+};
+
+export type Handover = {
+  items: { name: string; how: string }[];
+  note: string;
+  sentAt: string;
+  receivedAt: string | null;
 };
 
 export type Payment = {
@@ -219,8 +254,14 @@ export type Work = {
   /** 매니저와 의뢰자 본인에게만 보인다 */
   clientEmail: string | null;
   tasks: WorkTask[];
+  stages: Stage[];
   contract: Contract | null;
+  /** 지금 다루는 지급: 의뢰자 확인을 기다리는 것, 없으면 다음에 보고할 것, 다 끝났으면 마지막 것 */
   payment: Payment | null;
+  /** 단계마다 한 줄 */
+  payments: Payment[];
+  extensions: Extension[];
+  handover: Handover | null;
   applications: Application[];
 };
 
@@ -228,11 +269,15 @@ const WORK_SELECT = `
   id, created_at, status, is_sample, category, title, summary, tags, amount_manwon, period_days,
   start_date, deadline, applicant_count, client_id, client_label, client_kind,
   client:profiles!projects_client_id_fkey(email),
-  project_tasks!project_tasks_project_id_fkey(id, no, name, how),
+  project_tasks!project_tasks_project_id_fkey(id, no, name, how, stage_no),
+  project_stages!project_stages_project_id_fkey(no, name, percent),
   task_checks!task_checks_project_id_fkey(task_id, state, result, note),
-  contracts!contracts_project_id_fkey(id, signed_at, application_id, client_id, partner_id, partner_label, amount_manwon, period_days, check_days),
+  check_files!check_files_project_id_fkey(id, task_id, path, created_at),
+  contracts!contracts_project_id_fkey(id, signed_at, application_id, client_id, partner_id, partner_label, amount_manwon, period_days, check_days, due_date, fee_percent, vat_percent),
   payments!payments_project_id_fkey(id, stage_no, label, amount_manwon, status, requested_at, due_date, decided_at, revision_count),
-  applications!applications_project_id_fkey(id, created_at, partner_id, partner_label, partner_kind, amount_manwon, period_days, experience, answers, status, partner:profiles!applications_partner_id_fkey(email))
+  deadline_extensions!deadline_extensions_project_id_fkey(id, created_at, days, reason, kind),
+  handovers!handovers_project_id_fkey(items, note, sent_at, received_at),
+  applications!applications_project_id_fkey(id, created_at, partner_id, partner_label, partner_kind, amount_manwon, period_days, experience, answers, status, partner_intro, partner_skills, partner:profiles!applications_partner_id_fkey(email))
 `;
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- DB에서 온 줄은 여기서 한 번만 모양을 맞춘다 */
@@ -249,7 +294,26 @@ function many<T>(v: T | T[] | null | undefined): T[] {
 function toWork(r: any): Work {
   const checks = new Map<string, any>(many<any>(r.task_checks).map((c) => [c.task_id, c]));
   const contract = one<any>(r.contracts);
-  const payment = many<any>(r.payments).sort((a, b) => a.stage_no - b.stage_no)[0] ?? null;
+  const handover = one<any>(r.handovers);
+  const files = many<any>(r.check_files).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+  const payments: Payment[] = many<any>(r.payments)
+    .sort((a, b) => a.stage_no - b.stage_no)
+    .map((p) => ({
+      id: p.id,
+      stageNo: p.stage_no,
+      label: p.label,
+      amount: p.amount_manwon,
+      status: p.status,
+      requestedAt: p.requested_at,
+      dueDate: p.due_date,
+      decidedAt: p.decided_at,
+      revisionCount: p.revision_count,
+    }));
+  const payment =
+    payments.find((p) => p.status === "requested") ??
+    payments.find((p) => p.status === "waiting") ??
+    payments[payments.length - 1] ??
+    null;
   return {
     id: r.id,
     createdAt: r.created_at,
@@ -280,8 +344,11 @@ function toWork(r: any): Work {
           state: c?.state ?? null,
           result: c?.result ?? null,
           note: c?.note ?? "",
+          stageNo: t.stage_no ?? 1,
+          files: files.filter((f) => f.task_id === t.id).map((f) => ({ id: f.id, path: f.path })),
         };
       }),
+    stages: many<Stage>(r.project_stages).sort((a, b) => a.no - b.no),
     contract: contract
       ? {
           id: contract.id,
@@ -293,19 +360,22 @@ function toWork(r: any): Work {
           amount: contract.amount_manwon,
           period: contract.period_days,
           checkDays: contract.check_days,
+          dueDate: contract.due_date,
+          feePercent: contract.fee_percent,
+          vatPercent: contract.vat_percent,
         }
       : null,
-    payment: payment
+    payment,
+    payments,
+    extensions: many<any>(r.deadline_extensions)
+      .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+      .map((x) => ({ id: x.id, createdAt: x.created_at, days: x.days, reason: x.reason, kind: x.kind })),
+    handover: handover
       ? {
-          id: payment.id,
-          stageNo: payment.stage_no,
-          label: payment.label,
-          amount: payment.amount_manwon,
-          status: payment.status,
-          requestedAt: payment.requested_at,
-          dueDate: payment.due_date,
-          decidedAt: payment.decided_at,
-          revisionCount: payment.revision_count,
+          items: Array.isArray(handover.items) ? handover.items : [],
+          note: handover.note ?? "",
+          sentAt: handover.sent_at,
+          receivedAt: handover.received_at,
         }
       : null,
     applications: many<any>(r.applications)
@@ -321,6 +391,8 @@ function toWork(r: any): Work {
         experience: a.experience,
         answers: Array.isArray(a.answers) ? a.answers : [],
         status: a.status,
+        partnerIntro: a.partner_intro ?? "",
+        partnerSkills: a.partner_skills ?? [],
         partnerEmail: one<any>(a.partner)?.email ?? null,
       })),
   };
@@ -407,22 +479,25 @@ export type Consultation = {
   phone: string;
   contactTime: string | null;
   isGovFunded: boolean;
+  status: ConsultStatus;
+  /** 매니저가 적은 메모 */
+  memo: string;
+  handledAt: string | null;
+  /** 이 상담으로 등록한 프로젝트 */
+  projectId: string | null;
+  /** 로그인해서 신청했으면 그 계정의 이메일 */
+  userEmail: string | null;
 };
 
-/** 최근 상담 신청. 매니저만 읽을 수 있다 */
-export async function getRecentConsultations(limit = 5): Promise<Consultation[] | null> {
-  const supabase = await createClient();
-  if (!supabase) return null;
-  const { data, error } = await supabase
-    .from("consultations")
-    .select("id, created_at, wish, name, phone, contact_time, is_gov_funded")
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (error || !data) {
-    console.error("상담 신청 읽기 실패", error?.message);
-    return null;
-  }
-  return data.map((c) => ({
+export { CONSULT_STATUS_NAME, type ConsultStatus };
+
+const CONSULT_SELECT =
+  "id, created_at, wish, name, phone, contact_time, is_gov_funded, status, memo, handled_at, project_id, applicant:profiles!consultations_user_id_fkey(email)";
+
+/* eslint-disable-next-line @typescript-eslint/no-explicit-any -- DB에서 온 줄 */
+function toConsultation(c: any): Consultation {
+  const applicant = Array.isArray(c.applicant) ? c.applicant[0] : c.applicant;
+  return {
     id: c.id,
     createdAt: c.created_at,
     wish: c.wish,
@@ -430,7 +505,164 @@ export async function getRecentConsultations(limit = 5): Promise<Consultation[] 
     phone: c.phone,
     contactTime: c.contact_time,
     isGovFunded: c.is_gov_funded,
+    status: c.status,
+    memo: c.memo ?? "",
+    handledAt: c.handled_at,
+    projectId: c.project_id,
+    userEmail: applicant?.email ?? null,
+  };
+}
+
+/** 상담 신청 한 건. 매니저만 읽을 수 있다 */
+export async function getConsultation(id: string | undefined): Promise<Consultation | null> {
+  if (!isUuid(id)) return null;
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase.from("consultations").select(CONSULT_SELECT).eq("id", id).maybeSingle();
+  if (error) console.error("상담 신청 읽기 실패", error.message);
+  return data ? toConsultation(data) : null;
+}
+
+/** 최근 상담 신청. 매니저만 읽을 수 있다 */
+export async function getRecentConsultations(limit = 5): Promise<Consultation[] | null> {
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("consultations")
+    .select(CONSULT_SELECT)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error || !data) {
+    console.error("상담 신청 읽기 실패", error?.message);
+    return null;
+  }
+  return data.map(toConsultation);
+}
+
+/* ---------- 기록, 알림, 내 정보, 점검 화면 ---------- */
+
+export type ProjectEvent = { id: number; createdAt: string; kind: string; detail: string };
+
+/** 프로젝트에서 있었던 일. 새것이 위 */
+export async function getEvents(projectId: string): Promise<ProjectEvent[]> {
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("project_events")
+    .select("id, created_at, kind, detail")
+    .eq("project_id", projectId)
+    .order("id", { ascending: false })
+    .limit(100);
+  if (error || !data) {
+    console.error("기록 읽기 실패", error?.message);
+    return [];
+  }
+  return data.map((e) => ({ id: e.id, createdAt: e.created_at, kind: e.kind, detail: e.detail }));
+}
+
+export type Notice = { id: number; createdAt: string; title: string; link: string; read: boolean };
+
+/** 내 알림. 새것이 위. 읽지 못하면 null */
+export async function getNotices(limit = 50): Promise<Notice[] | null> {
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("notifications")
+    .select("id, created_at, title, link, read_at")
+    .order("id", { ascending: false })
+    .limit(limit);
+  if (error || !data) {
+    console.error("알림 읽기 실패", error?.message);
+    return null;
+  }
+  return data.map((n) => ({
+    id: n.id,
+    createdAt: n.created_at,
+    title: n.title,
+    link: n.link,
+    read: n.read_at !== null,
   }));
+}
+
+/** 아직 읽지 않은 알림 수 */
+export async function getUnreadCount(): Promise<number> {
+  const supabase = await createClient();
+  if (!supabase) return 0;
+  const { count, error } = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .is("read_at", null);
+  if (error) console.error("알림 수 읽기 실패", error.message);
+  return count ?? 0;
+}
+
+export type MyProfile = {
+  email: string;
+  name: string;
+  phone: string;
+  org: string;
+  kind: string;
+  intro: string;
+  skills: string[];
+  links: string[];
+};
+
+/** 로그인한 사람의 회원 정보 */
+export async function getMyProfile(userId: string): Promise<MyProfile | null> {
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("email, name, phone, org, kind, intro, skills, links")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error || !data) {
+    console.error("회원 정보 읽기 실패", error?.message);
+    return null;
+  }
+  return {
+    email: data.email,
+    name: data.name ?? "",
+    phone: data.phone ?? "",
+    org: data.org ?? "",
+    kind: data.kind ?? "",
+    intro: data.intro ?? "",
+    skills: data.skills ?? [],
+    links: data.links ?? [],
+  };
+}
+
+/** 점검 화면 파일을 잠깐 볼 수 있는 주소로 바꾼다. 볼 수 없는 파일은 빠진다 */
+export async function signShots(paths: string[]): Promise<Record<string, string>> {
+  if (paths.length === 0) return {};
+  const supabase = await createClient();
+  if (!supabase) return {};
+  const { data, error } = await supabase.storage.from("check-shots").createSignedUrls(paths, 60 * 60);
+  if (error || !data) {
+    console.error("점검 화면 주소 만들기 실패", error?.message);
+    return {};
+  }
+  const out: Record<string, string> = {};
+  for (const d of data) {
+    if (d.path && d.signedUrl) out[d.path] = d.signedUrl;
+  }
+  return out;
+}
+
+/* ---------- 지급 단계 ---------- */
+
+/** 지금 점검하고 보고할 단계의 번호. 모든 단계의 지급이 승인됐으면 null */
+export function openStageNo(w: Pick<Work, "payments">): number | null {
+  return (
+    w.payments.find((p) => p.status === "requested")?.stageNo ??
+    w.payments.find((p) => p.status === "waiting")?.stageNo ??
+    null
+  );
+}
+
+/** 단계를 한 줄로. "계약금 30% → 중도금 30% → 잔금 40%" */
+export function stageLine(stages: Stage[]) {
+  return stages.map((s) => `${s.name} ${s.percent}%`).join(" → ");
 }
 
 /* ---------- 상태를 쉬운 말로 ---------- */

@@ -38,6 +38,8 @@ async function Applicants({ searchParams }: Props) {
       amount: money(a.amount),
       period: days(a.period),
       experience: a.experience,
+      intro: a.partnerIntro,
+      skills: a.partnerSkills,
       allOk: summary.allOk,
       answer: summary.text,
       changes: a.answers

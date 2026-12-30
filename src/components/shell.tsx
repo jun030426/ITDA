@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { getViewer } from "@/lib/auth";
 import { logout } from "@/lib/auth-actions";
+import { getUnreadCount } from "@/lib/projects";
 import { ROLE_HOME, ROLE_NAME, rolesFor, type MemberRole } from "@/lib/roles";
 import { Logo } from "./logo";
 import { NavLink } from "./nav-link";
@@ -28,11 +29,13 @@ const MENUS: Record<Role, { href: string; label: string }[]> = {
   ],
   manager: [
     { href: "/manager/projects", label: "프로젝트 관리" },
+    { href: "/manager/consults", label: "상담 신청" },
     { href: "/manager/register", label: "프로젝트 등록" },
   ],
   // 대표자는 매니저가 하는 일을 다 하고, 매니저 계정도 만든다
   owner: [
     { href: "/manager/projects", label: "프로젝트 관리" },
+    { href: "/manager/consults", label: "상담 신청" },
     { href: "/manager/register", label: "프로젝트 등록" },
     { href: "/owner/managers", label: "매니저 계정" },
   ],
@@ -84,17 +87,27 @@ function GuestActions() {
   );
 }
 
-/** 오른쪽 위. 로그인했으면 권한·이름·로그아웃, 아니면 로그인·상담 신청 */
+/** 오른쪽 위. 로그인했으면 권한·알림·이름·로그아웃, 아니면 로그인·상담 신청 */
 async function ViewerActions() {
   const viewer = await getViewer();
   if (!viewer) return <GuestActions />;
+  const unread = await getUnreadCount();
   return (
     <>
       <RoleChip role={viewer.role} />
       <Link
-        href={ROLE_HOME[viewer.role]}
-        className="hidden max-w-[180px] truncate text-white/80 hover:text-white lg:inline"
+        href="/notifications"
+        aria-label={unread > 0 ? `알림, 읽지 않은 것 ${unread}개` : "알림"}
+        className="relative inline-flex items-center gap-1 whitespace-nowrap text-white/80 hover:text-white"
       >
+        알림
+        {unread > 0 ? (
+          <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-teal-inv px-1.5 text-xs leading-5 font-bold text-ink">
+            {unread > 99 ? "99+" : unread}
+          </span>
+        ) : null}
+      </Link>
+      <Link href="/account" className="hidden max-w-[180px] truncate text-white/80 hover:text-white lg:inline">
         {viewer.name ?? viewer.email}
       </Link>
       <form action={logout}>
@@ -185,7 +198,17 @@ const MANAGER_SCREENS: ScreenGroup = {
   title: "매니저 화면",
   links: [
     ["/manager/projects", "프로젝트 관리"],
+    ["/manager/consults", "상담 신청"],
     ["/manager/register", "프로젝트 등록"],
+  ],
+};
+
+/** 로그인한 사람이면 누구나 쓰는 화면 */
+const MY: ScreenGroup = {
+  title: "내 계정",
+  links: [
+    ["/account", "내 정보"],
+    ["/notifications", "알림"],
   ],
 };
 
@@ -199,6 +222,7 @@ const SCREENS: Record<Role, ScreenGroup[]> = {
       // 나머지 화면은 내 프로젝트에서 프로젝트를 골라 들어간다
       links: [["/client/projects", "내 프로젝트"]],
     },
+    MY,
   ],
   partner: [
     COMMON,
@@ -207,12 +231,14 @@ const SCREENS: Record<Role, ScreenGroup[]> = {
       // 지원은 프로젝트 찾기의 공고에서 시작한다
       links: [["/partner/progress", "내 지원과 진행"]],
     },
+    MY,
   ],
-  manager: [COMMON, MANAGER_SCREENS],
+  manager: [COMMON, MANAGER_SCREENS, MY],
   owner: [
     COMMON,
     MANAGER_SCREENS,
     { title: "대표자 화면", links: [["/owner/managers", "매니저 계정"]] },
+    MY,
   ],
 };
 

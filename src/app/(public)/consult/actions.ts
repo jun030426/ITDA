@@ -1,6 +1,8 @@
 "use server";
 
+import { getViewer } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/server";
 
 export type ConsultValues = {
   wish: string;
@@ -52,7 +54,9 @@ export async function submitConsult(
     };
   }
 
-  const supabase = getSupabase();
+  // 로그인한 사람이 신청하면 그 계정을 함께 남긴다. 매니저가 프로젝트를 등록할 때 계정을 찾기 쉽다
+  const viewer = await getViewer();
+  const supabase = viewer ? await createClient() : getSupabase();
   if (!supabase) {
     return {
       values,
@@ -68,6 +72,8 @@ export async function submitConsult(
     phone,
     contact_time: contactTime || null,
     is_gov_funded: isGovFunded,
+    user_id: viewer?.id ?? null,
+    agreed_at: new Date().toISOString(),
   });
 
   if (error) {

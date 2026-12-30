@@ -66,7 +66,8 @@ export function EmailField({
   );
 }
 
-function Spinner() {
+/** 저장하는 동안 돌아가는 표시 */
+export function Spinner() {
   return (
     <svg
       aria-hidden

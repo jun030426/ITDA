@@ -148,7 +148,14 @@ export function ApplyForm({
               {result.message}
             </p>
           ) : (
-            <p className="text-[13px] text-muted">보낸 지원서는 매니저가 먼저 읽습니다. 보낸 뒤에는 고칠 수 없습니다.</p>
+            <p className="text-[13px] text-muted">
+              보낸 지원서는 매니저가 먼저 읽습니다. 보낸 뒤에는 고칠 수 없습니다. 내 정보에 적은 소개와 기술이 함께 붙으니,
+              보내기 전에{" "}
+              <a href="/account" target="_blank" rel="noreferrer" className="font-medium text-teal hover:underline">
+                내 정보
+              </a>
+              를 확인해 주세요.
+            </p>
           )}
         </Card>
         <Card className="flex flex-col gap-3 text-sm">

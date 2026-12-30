@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ReviewCards, type ReviewItem } from "@/components/review-cards";
 import { Btn, Card, PageBody, PageTitle } from "@/components/ui";
 import { money } from "@/lib/format";
+import { signShots } from "@/lib/projects";
 import { loadClientWork } from "../load";
 
 export const metadata: Metadata = { title: "점검 결과" };
@@ -16,8 +17,20 @@ async function Review({ searchParams }: Props) {
   if (!work.contract) redirect("/client/projects");
 
   // 매니저가 점검을 끝낸 항목만 보여 준다
+  const urls = await signShots(work.tasks.flatMap((t) => t.files.map((f) => f.path)));
   const items: ReviewItem[] = work.tasks.flatMap((t) =>
-    t.state === "done" && t.result ? [{ no: t.no, name: t.name, how: t.how, result: t.result, note: t.note }] : [],
+    t.state === "done" && t.result
+      ? [
+          {
+            no: t.no,
+            name: t.name,
+            how: t.how,
+            result: t.result,
+            note: t.note,
+            shots: t.files.flatMap((f) => (urls[f.path] ? [urls[f.path]] : [])),
+          },
+        ]
+      : [],
   );
   const rest = work.tasks.length - items.length;
 

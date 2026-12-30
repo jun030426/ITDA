@@ -12,6 +12,8 @@ export type ReviewItem = {
   result: "pass" | "check";
   /** 매니저가 의뢰자에게 남긴 말 */
   note: string;
+  /** 매니저가 점검하며 남긴 화면의 주소. 예시 화면에서는 넣지 않는다 */
+  shots?: string[];
 };
 
 /**
@@ -140,7 +142,36 @@ export function ReviewCards({
               </div>
             </div>
 
-            {/* 점검 화면 자리. 실제 화면이 아니라는 것을 그림 안에 적어 둔다 */}
+            {item.shots ? (
+              item.shots.length > 0 ? (
+                <div className="flex flex-col gap-3">
+                  <p className="text-[13px] font-bold text-muted">매니저가 점검하며 남긴 화면 {item.shots.length}장</p>
+                  {item.shots.map((src, i) => (
+                    <a
+                      key={src}
+                      href={src}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block overflow-hidden rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
+                    >
+                      {/* 저장소가 잠깐만 열어 주는 주소라 그림을 그대로 싣는다 */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={src}
+                        alt={`${item.no}번 항목을 점검하며 남긴 화면 ${i + 1}`}
+                        loading="lazy"
+                        className="h-auto w-full"
+                      />
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <p className="rounded-lg bg-surface px-4 py-3 text-[13px] text-muted">
+                  이 항목에는 매니저가 남긴 화면이 없습니다.
+                </p>
+              )
+            ) : (
+            /* 점검 화면 자리. 실제 화면이 아니라는 것을 그림 안에 적어 둔다 */
             <figure className="overflow-hidden rounded-lg border border-line">
               <div className="flex items-center gap-1.5 border-b border-line bg-surface px-3 py-2" aria-hidden>
                 <span className="size-2.5 rounded-full bg-line" />
@@ -158,6 +189,7 @@ export function ReviewCards({
                 매니저가 점검하며 남긴 화면이 여기에 나옵니다.
               </figcaption>
             </figure>
+            )}
           </div>
 
           <div className="flex items-center justify-between gap-3 border-t border-line px-6 py-4 sm:px-8">

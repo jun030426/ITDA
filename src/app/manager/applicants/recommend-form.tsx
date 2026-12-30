@@ -13,6 +13,9 @@ export type Candidate = {
   amount: string;
   period: string;
   experience: string;
+  /** 지원할 때 내 정보에 적혀 있던 소개와 기술 */
+  intro: string;
+  skills: string[];
   allOk: boolean;
   answer: string;
   changes: { no: number; name: string; memo: string }[];
@@ -84,6 +87,13 @@ export function RecommendForm({
                   <div>
                     <dt className="text-[13px] text-muted">비슷한 경험</dt>
                     <dd className="text-sm whitespace-pre-line">{c.experience || "적지 않음"}</dd>
+                  </div>
+                  <div className="sm:col-span-full">
+                    <dt className="text-[13px] text-muted">소개와 기술</dt>
+                    <dd className="text-sm whitespace-pre-line">
+                      {c.intro || "적지 않음"}
+                      {c.skills.length > 0 ? <span className="mt-1 block text-muted">{c.skills.join(" · ")}</span> : null}
+                    </dd>
                   </div>
                 </dl>
 

@@ -34,6 +34,17 @@ function nextOf(w: Work): Next {
     case "in_progress": {
       const checking = count("checking");
       const working = count("working");
+      const stage = w.payments.find((p) => p.status === "waiting");
+      const many = w.payments.length > 1;
+      // 단계를 나눴으면 다음에 보고할 단계의 항목이 다 끝났는지 본다
+      const stageLeft = stage ? w.tasks.filter((t) => t.stageNo === stage.stageNo && t.state !== "done").length : 0;
+      if (many && stage && stageLeft === 0) {
+        return {
+          todo: true,
+          text: `${stage.stageNo}단계(${stage.label})의 점검이 끝났습니다. 의뢰자에게 완료 보고를 보낼 수 있습니다.`,
+          action: { href: `/manager/review?p=${w.id}`, label: "완료 보고 보내기" },
+        };
+      }
       if (checking > 0) {
         return {
           todo: true,
@@ -54,16 +65,31 @@ function nextOf(w: Work): Next {
         action: { href: `/manager/review?p=${w.id}`, label: "점검 내용 보기" },
       };
     }
-    case "reported":
+    case "reported": {
+      const checking = count("checking");
+      if (checking > 0) {
+        return {
+          todo: true,
+          text: `의뢰자가 앞 단계를 확인하는 동안, 수행자가 다음 단계의 항목 ${checking}개에 확인을 요청했습니다.`,
+          action: { href: `/manager/review?p=${w.id}`, label: "항목 점검하기" },
+        };
+      }
       return {
         todo: false,
         text: `완료 보고를 보냈습니다. 의뢰자의 확인 기한은 ${w.payment?.dueDate ? fullDay(w.payment.dueDate) : "10일"}까지입니다.`,
         action: { href: `/manager/review?p=${w.id}`, label: "점검 내용 보기" },
       };
+    }
     case "done":
       return {
         todo: false,
-        text: `의뢰자가 ${w.payment?.decidedAt ? fullDay(w.payment.decidedAt) : ""} 지급을 승인했습니다.`,
+        text: `의뢰자가 ${w.payment?.decidedAt ? fullDay(w.payment.decidedAt) : ""} 지급을 모두 승인했습니다. ${
+          w.handover
+            ? w.handover.receivedAt
+              ? "소스코드와 계정 인도까지 끝났습니다."
+              : "수행자가 소스코드와 계정을 넘겼고, 의뢰자가 확인하고 있습니다."
+            : "수행자가 소스코드와 계정을 넘길 차례입니다."
+        }`,
         action: { href: `/manager/review?p=${w.id}`, label: "점검 내용 보기" },
       };
   }

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Chip, PageBody, PageTitle } from "@/components/ui";
 import { getViewer } from "@/lib/auth";
 import { monthDay } from "@/lib/format";
-import { getRecentConsultations } from "@/lib/projects";
+import { CONSULT_STATUS_NAME, getConsultation, getRecentConsultations } from "@/lib/projects";
 import { RegisterForm } from "./register-form";
 
 export const metadata: Metadata = { title: "프로젝트 등록" };
@@ -30,7 +30,7 @@ async function Consults() {
           </div>
           <p className="line-clamp-3 text-sm text-muted">{c.wish}</p>
           <p className="text-xs text-faint">
-            {monthDay(c.createdAt)} 신청{c.contactTime ? ` · 연락 ${c.contactTime}` : ""}
+            {monthDay(c.createdAt)} 신청{c.contactTime ? ` · 연락 ${c.contactTime}` : ""} · {CONSULT_STATUS_NAME[c.status]}
           </p>
         </li>
       ))}
@@ -38,17 +38,44 @@ async function Consults() {
   );
 }
 
-export default function RegisterPage() {
+type Props = { searchParams: Promise<{ c?: string }> };
+
+/** 상담 신청 화면에서 넘어왔으면(?c=) 그 신청을 양식에 이어 준다 */
+async function Form({ searchParams }: Props) {
+  const { c } = await searchParams;
+  const viewer = await getViewer();
+  const staff = viewer?.role === "manager" || viewer?.role === "owner";
+  const consult = staff && c ? await getConsultation(c) : null;
+  return (
+    <RegisterForm
+      consult={
+        consult && consult.status !== "registered"
+          ? {
+              id: consult.id,
+              name: consult.name,
+              phone: consult.phone,
+              wish: consult.wish,
+              email: consult.userEmail,
+              isGovFunded: consult.isGovFunded,
+            }
+          : null
+      }
+      aside={
+        <Suspense fallback={<p className="text-sm text-muted">불러오는 중…</p>}>
+          <Consults />
+        </Suspense>
+      }
+    />
+  );
+}
+
+export default function RegisterPage({ searchParams }: Props) {
   return (
     <PageBody>
       <PageTitle title="프로젝트 등록" sub="의뢰자와 상담한 내용으로 매니저가 프로젝트를 올립니다." />
-      <RegisterForm
-        aside={
-          <Suspense fallback={<p className="text-sm text-muted">불러오는 중…</p>}>
-            <Consults />
-          </Suspense>
-        }
-      />
+      <Suspense fallback={<p className="text-sm text-muted">불러오는 중…</p>}>
+        <Form searchParams={searchParams} />
+      </Suspense>
     </PageBody>
   );
 }

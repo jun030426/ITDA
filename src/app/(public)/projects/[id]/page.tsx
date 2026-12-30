@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Btn, Card, CardTitle, Chip, Example, KV, PageBody, PageTitle, TaskList } from "@/components/ui";
-import { getListing } from "@/lib/projects";
+import { getListing, stageLine } from "@/lib/projects";
 import { terms } from "@/lib/sample";
 
 type Props = { params: Promise<{ id: string }> };
@@ -93,6 +93,12 @@ async function ProjectDetail({ params }: Props) {
                 ),
               }))}
             />
+            {listing.stages.length > 1 ? (
+              <p className="rounded-lg bg-surface px-4 py-3 text-sm">
+                <span className="font-bold">단계별 지급</span>{" "}
+                <span className="text-muted">{stageLine(listing.stages)}</span>
+              </p>
+            ) : null}
           </Card>
         </div>
 

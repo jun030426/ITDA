@@ -20,6 +20,11 @@ async function Report({ searchParams }: Props) {
   if (!work.contract) redirect("/client/projects");
   if (work.status !== "reported") redirect(`/client/progress?p=${work.id}`);
 
+  // 단계를 나눴으면 이번에 보고받은 단계의 항목만 센다
+  const pay = work.payment;
+  const many = work.payments.length > 1;
+  const count = many && pay ? work.tasks.filter((t) => t.stageNo === pay.stageNo).length : work.tasks.length;
+
   // 두 버튼이 똑같이 보이도록 같은 모양 하나만 쓴다
   const same =
     "inline-flex h-14 w-full items-center justify-center rounded-lg border border-navy bg-white text-base font-medium text-navy transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal";
@@ -27,8 +32,12 @@ async function Report({ searchParams }: Props) {
     <Card className="flex w-full max-w-[640px] flex-col gap-6 p-8">
       <p className="text-sm font-medium text-teal">완료 보고</p>
       <div>
-        <h1 className="text-[26px] leading-snug font-bold">수행자가 작업을 마쳤다고 알렸습니다</h1>
-        <p className="mt-2 text-muted">매니저가 과업 항목 {work.tasks.length}개를 먼저 점검했습니다.</p>
+        <h1 className="text-[26px] leading-snug font-bold">
+          {many && pay
+            ? `수행자가 ${pay.stageNo}단계(${pay.label}) 작업을 마쳤다고 알렸습니다`
+            : "수행자가 작업을 마쳤다고 알렸습니다"}
+        </h1>
+        <p className="mt-2 text-muted">매니저가 과업 항목 {count}개를 먼저 점검했습니다.</p>
       </div>
 
       <div className="rounded-lg bg-surface p-5">

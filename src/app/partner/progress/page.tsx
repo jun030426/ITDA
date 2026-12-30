@@ -3,12 +3,31 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/action-button";
+import { DueCard, HandoverList, StagePayments, afterFee } from "@/components/deal-parts";
+import { HandoverForm } from "@/components/handover-form";
+import { Timeline } from "@/components/timeline";
 import { Bar, Btn, Card, CardTitle, Chip, KV, PageBody, PageTitle, TaskList } from "@/components/ui";
 import { getViewer } from "@/lib/auth";
 import { days, fullDay, money, monthDay } from "@/lib/format";
 import { requestCheck } from "@/lib/project-actions";
-import { getPartnerWorks, getWork, type ApplicationStatus, type TaskState, type Work } from "@/lib/projects";
+import {
+  getPartnerWorks,
+  getWork,
+  type ApplicationStatus,
+  type TaskState,
+  type Work,
+  type WorkTask,
+} from "@/lib/projects";
 import { terms } from "@/lib/sample";
+
+/** 아직 완료 보고를 보내지 않은 단계의 항목만 확인을 요청할 수 있다 */
+function canAsk(w: Work, t: WorkTask) {
+  return (
+    (w.status === "in_progress" || w.status === "reported") &&
+    t.state === "working" &&
+    w.payments.find((p) => p.stageNo === t.stageNo)?.status === "waiting"
+  );
+}
 
 export const metadata: Metadata = { title: "내 지원과 진행" };
 
@@ -31,9 +50,14 @@ const APPLIED: Record<ApplicationStatus, { chip: string; kind: "neutral" | "teal
 /** 계약한 프로젝트에서 수행자가 지금 볼 한 줄 */
 function contractLine(w: Work) {
   const working = w.tasks.filter((t) => t.state === "working").length;
-  if (w.status === "done") return "의뢰자가 지급을 승인했습니다.";
-  if (w.status === "reported") return "매니저가 완료 보고를 보냈습니다. 의뢰자가 지급을 결정하고 있습니다.";
+  if (w.status === "done") {
+    if (!w.handover) return "의뢰자가 지급을 모두 승인했습니다. 소스코드와 계정을 넘기고 넘긴 것을 적어 주세요.";
+    return w.handover.receivedAt
+      ? "의뢰자가 소스코드와 계정을 받았다고 확인했습니다. 끝난 프로젝트입니다."
+      : "넘긴 것을 적었습니다. 의뢰자가 받았는지 확인하고 있습니다.";
+  }
   if (working > 0) return `작업 중인 항목 ${working}개. 끝낸 항목은 확인을 요청하세요.`;
+  if (w.status === "reported") return "매니저가 완료 보고를 보냈습니다. 의뢰자가 지급을 결정하고 있습니다.";
   return "모든 항목의 확인을 요청했습니다. 매니저가 점검하고 있습니다.";
 }
 
@@ -64,7 +88,8 @@ async function MyList({ partnerId, sent }: { partnerId: string; sent: boolean })
             if (!mine) return null;
             const s = APPLIED[mine.status];
             const active = mine.status === "selected" && w.contract !== null;
-            const todo = active && w.status === "in_progress" && w.tasks.some((t) => t.state === "working");
+            const todo =
+              active && (w.tasks.some((t) => canAsk(w, t)) || (w.status === "done" && w.handover === null));
             return (
               <li key={w.id}>
                 <Card className={`flex flex-col gap-4 ${todo ? "border-teal/40" : ""}`}>
@@ -118,8 +143,9 @@ const GROUPS: { state: TaskState; title: string; hint: string }[] = [
  */
 function Board({ work }: { work: Work }) {
   const done = work.tasks.filter((t) => t.state === "done").length;
-  const canRequest = work.status === "in_progress";
-  const pay = work.payment;
+  const many = work.payments.length > 1;
+  const contract = work.contract;
+  const stageName = (t: WorkTask) => `${t.stageNo}단계 ${work.stages.find((s) => s.no === t.stageNo)?.name ?? ""}`;
   return (
     <PageBody>
       <PageTitle
@@ -133,7 +159,24 @@ function Board({ work }: { work: Work }) {
       />
 
       <div className="flex flex-col items-start gap-6 lg:flex-row">
-        <Card className="flex w-full min-w-0 flex-1 flex-col gap-6">
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-6">
+        {work.status === "done" ? (
+          <Card className={`flex flex-col gap-4 ${work.handover ? "" : "border-teal/40"}`}>
+            <div>
+              <CardTitle>소스코드와 계정 넘기기</CardTitle>
+              <p className="mt-1 text-sm text-muted">
+                의뢰자가 마지막 지급을 승인했습니다. 소스코드와 계정을 의뢰자에게 넘긴 뒤, 무엇을 어떻게 넘겼는지 적어 주세요.
+                의뢰자가 받았다고 확인하면 끝납니다.
+              </p>
+            </div>
+            {work.handover?.receivedAt ? (
+              <HandoverList handover={work.handover} />
+            ) : (
+              <HandoverForm projectId={work.id} handover={work.handover} />
+            )}
+          </Card>
+        ) : null}
+        <Card className="flex w-full min-w-0 flex-col gap-6">
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <CardTitle>과업 항목</CardTitle>
@@ -147,7 +190,7 @@ function Board({ work }: { work: Work }) {
           {GROUPS.map((g) => {
             const items = work.tasks.filter((t) => t.state === g.state);
             if (items.length === 0) return null;
-            const todo = g.state === "working" && canRequest;
+            const todo = g.state === "working" && items.some((t) => canAsk(work, t));
             return (
               <section
                 key={g.state}
@@ -163,23 +206,20 @@ function Board({ work }: { work: Work }) {
                   items={items.map((t) => ({
                     no: t.no,
                     name: t.name,
-                    sub:
-                      g.state === "working" && t.result === "check" ? (
-                        <>
-                          {t.how}
+                    sub: (
+                      <>
+                        {t.how}
+                        {many ? <span className="mt-0.5 block text-[13px] text-faint">{stageName(t)}</span> : null}
+                        {g.state === "working" && t.result === "check" ? (
                           <span className="mt-1 block font-medium text-warn">
                             의뢰자가 수정을 요청했습니다. 매니저가 남긴 말: {t.note}
                           </span>
-                        </>
-                      ) : g.state === "done" && t.result === "check" ? (
-                        <>
-                          {t.how}
+                        ) : g.state === "done" && t.result === "check" ? (
                           <span className="mt-1 block font-medium text-warn">매니저가 남긴 말: {t.note}</span>
-                        </>
-                      ) : (
-                        t.how
-                      ),
-                    right: todo ? (
+                        ) : null}
+                      </>
+                    ),
+                    right: canAsk(work, t) ? (
                       <ActionButton
                         action={requestCheck}
                         fields={{ task: t.id }}
@@ -202,6 +242,10 @@ function Board({ work }: { work: Work }) {
             );
           })}
         </Card>
+        <Suspense fallback={null}>
+          <Timeline projectId={work.id} />
+        </Suspense>
+        </div>
 
         <div className="flex w-full flex-col gap-4 lg:sticky lg:top-20 lg:w-[320px] lg:shrink-0">
           <Card className="flex flex-col gap-4">
@@ -216,23 +260,35 @@ function Board({ work }: { work: Work }) {
                 ["의뢰자", work.clientKind ? `${work.clientLabel} · ${work.clientKind}` : work.clientLabel],
                 ["기간", days(work.contract?.period ?? work.period)],
                 ["계약한 날", work.contract ? fullDay(work.contract.signedAt) : "-"],
-                [
-                  "지급",
-                  pay?.status === "approved"
-                    ? `의뢰자가 승인함${pay.decidedAt ? ` (${monthDay(pay.decidedAt)})` : ""}`
-                    : pay?.status === "requested"
-                      ? `의뢰자 확인 중${pay.dueDate ? ` (${monthDay(pay.dueDate)}까지)` : ""}`
-                      : "완료 보고 전",
-                ],
+                ...(contract
+                  ? ([[`수수료 ${contract.feePercent}% 뺀 금액`, afterFee(contract.amount, contract.feePercent)]] as [
+                      string,
+                      string,
+                    ][])
+                  : []),
               ]}
             />
             <p className="text-[13px] text-muted">{terms.fee}</p>
           </Card>
+          <Card className="flex flex-col gap-4">
+            <CardTitle>지급</CardTitle>
+            <StagePayments
+              payments={work.payments}
+              note="의뢰자가 승인한 기록입니다. 이 사이트에서 실제 돈이 오가지는 않습니다."
+            />
+          </Card>
+          {contract ? (
+            <DueCard contract={contract} extensions={work.extensions} finished={work.status === "done"} />
+          ) : null}
           <Card tone="teal" className="flex flex-col gap-2 text-sm">
             <p className="font-bold text-teal">확인 요청을 보내면</p>
             <ul className="flex list-disc flex-col gap-1 pl-5">
               <li>매니저가 계약할 때 정한 확인 방법대로 먼저 점검합니다.</li>
-              <li>모든 항목의 점검이 끝나면 매니저가 의뢰자에게 완료 보고를 보냅니다.</li>
+              <li>
+                {many
+                  ? "한 단계의 항목 점검이 모두 끝나면 매니저가 의뢰자에게 그 단계의 완료 보고를 보냅니다."
+                  : "모든 항목의 점검이 끝나면 매니저가 의뢰자에게 완료 보고를 보냅니다."}
+              </li>
               <li>{terms.handover.replace("넘겨받습니다", "넘깁니다")}</li>
             </ul>
           </Card>
